@@ -1,0 +1,11 @@
+{
+  "name": "olive-thyme-restaurant-os",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "start": "python server.py"
+  },
+  "dependencies": {
+    "qrcode-generator": "2.0.4"
+  }
+}

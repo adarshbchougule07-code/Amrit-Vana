@@ -1,0 +1,8 @@
+.git/
+.env
+.owner-auth.json
+.staff-auth.json
+.restaurant-operations.json*
+node_modules/
+__pycache__/
+*.py[cod]

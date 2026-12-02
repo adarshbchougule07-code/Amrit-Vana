@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f5">
+  <title>Amrit &amp; Vana — Staff sign-in</title>
+  <style>
+    :root { color-scheme: light; font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; color: #1d2924; background: #f6f7f5; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; display: grid; place-items: center; margin: 0; padding: 22px; }
+    .login-card { width: min(100%, 410px); padding: 32px; border: 1px solid #e8ebe7; border-radius: 18px; background: #fff; box-shadow: 0 18px 50px rgba(27,44,35,.08); }
+    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 30px; }
+    .brand-mark { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; color: white; background: #245c45; font-size: 19px; font-weight: 800; }
+    .brand-name { font-family: Georgia, "Times New Roman", serif; font-size: 20px; }
+    .brand-sub { margin-top: 3px; color: #78827c; font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+    .eyebrow { margin-bottom: 8px; color: #245c45; font-size: 10px; font-weight: 800; letter-spacing: 1.2px; text-transform: uppercase; }
+    h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 30px; font-weight: 500; }
+    .description { margin: 8px 0 22px; color: #78827c; font-size: 13px; line-height: 1.5; }
+    label { display: block; margin: 15px 0 6px; font-size: 12px; font-weight: 700; }
+    input { width: 100%; min-height: 44px; padding: 0 12px; border: 1px solid #e1e6e1; border-radius: 9px; font: inherit; }
+    input:focus-visible, button:focus-visible { outline: 3px solid rgba(36,92,69,.25); outline-offset: 2px; }
+    button { width: 100%; min-height: 44px; margin-top: 20px; border: 0; border-radius: 9px; color: #fff; background: #245c45; font: inherit; font-size: 13px; font-weight: 750; cursor: pointer; }
+    button:disabled { cursor: wait; opacity: .7; }
+    .error { min-height: 20px; margin: 12px 0 0; color: #b13d32; font-size: 12px; }
+    .customer-note { margin: 19px 0 0; padding-top: 16px; border-top: 1px solid #e8ebe7; color: #78827c; font-size: 11px; line-height: 1.5; text-align: center; }
+    .back-button { width: auto; min-height: 36px; margin: 0 0 18px; padding: 0 12px; border: 1px solid #e8ebe7; color: #1d2924; background: #fff; font-size: 11px; }
+    @media (max-width: 420px) { .login-card { padding: 25px 21px; } }
+  </style>
+</head>
+<body>
+  <main class="login-card">
+    <button class="back-button" id="backButton" type="button">← Back</button>
+    <div class="brand"><div class="brand-mark">A</div><div><div class="brand-name">Amrit &amp; Vana</div><div class="brand-sub">Restaurant staff</div></div></div>
+    <div class="eyebrow">Staff access</div>
+    <h1 id="pageHeading">Sign in</h1>
+    <p class="description">Sign in to open the staff workspace.</p>
+    <form id="loginForm">
+      <label for="username">Username</label>
+      <input id="username" name="username" type="text" autocomplete="username" required maxlength="128">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128">
+      <button id="submitButton" type="submit">Sign in</button>
+      <p class="error" id="loginError" role="alert" aria-live="polite"></p>
+    </form>
+    <p class="customer-note">Customer menu access does not require staff sign-in.</p>
+  </main>
+  <script>
+    (() => {
+      const role = new URLSearchParams(location.search).get("role");
+      document.getElementById("backButton").addEventListener("click", () => {
+        if (window.history.length > 1) window.history.back();
+        else window.location.replace("index.html");
+      });
+      const errorNode = document.getElementById("loginError");
+      const button = document.getElementById("submitButton");
+      const heading = document.getElementById("pageHeading");
+      if (role !== "kitchen" && role !== "service") {
+        heading.textContent = "Staff sign-in";
+        errorNode.textContent = "Open the kitchen or service staff page to sign in.";
+        button.disabled = true;
+        return;
+      }
+      heading.textContent = role === "kitchen" ? "Kitchen sign-in" : "Service staff sign-in";
+      document.getElementById("loginForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        errorNode.textContent = "";
+        button.disabled = true;
+        try {
+          const response = await fetch("/auth/login", {
+            method: "POST",
+            headers: {"Content-Type":"application/json"},
+            body: JSON.stringify({
+              username: document.getElementById("username").value,
+              password: document.getElementById("password").value,
+              role
+            })
+          });
+          const result = response.status === 200 ? {redirect: role === "kitchen" ? "kitchen.html" : "service.html"} : await response.json();
+          if (!response.ok) throw new Error(result.error || "Could not sign in.");
+          location.replace(result.redirect);
+        } catch (error) {
+          errorNode.textContent = error.message || "Could not reach the sign-in server. Check your connection and try again.";
+          button.disabled = false;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

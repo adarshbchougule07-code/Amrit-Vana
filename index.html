@@ -1,0 +1,1471 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f5">
+  <title>Amrit &amp; Vana — Restaurant OS</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1d2924;
+      --muted: #78827c;
+      --line: #e8ebe7;
+      --paper: #fff;
+      --canvas: #f6f7f5;
+      --green: #245c45;
+      --green-dark: #194733;
+      --green-soft: #eaf3ed;
+      --lime: #d6ec83;
+      --orange: #e69b5c;
+      --orange-soft: #fff1e4;
+      --red: #c65a4a;
+      --red-soft: #fcece8;
+      --shadow: 0 12px 35px rgba(27, 44, 35, .055);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: var(--canvas); color: var(--ink); }
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid rgba(36, 92, 69, .25);
+      outline-offset: 2px;
+    }
+    .app-shell { min-height: 100vh; display: grid; grid-template-columns: 248px minmax(0, 1fr); }
+    .sidebar {
+      position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
+      padding: 27px 17px 18px; background: #fff; border-right: 1px solid var(--line); z-index: 4;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 2px 9px 28px; }
+    .brand-mark {
+      display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px;
+      color: #fff; background: var(--green); font-size: 19px; font-weight: 700;
+    }
+    .brand-name { font-family: Georgia, "Times New Roman", serif; font-size: 19px; line-height: 1.05; letter-spacing: -.3px; }
+    .brand-sub { margin-top: 4px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; }
+    .nav-label { padding: 13px 11px 8px; color: #a0a8a2; font-size: 10px; font-weight: 800; letter-spacing: 1.1px; text-transform: uppercase; }
+    .nav-list { display: grid; gap: 4px; }
+    .nav-button {
+      display: flex; width: 100%; align-items: center; gap: 12px; border: 0; border-radius: 10px;
+      padding: 11px 12px; background: transparent; color: #6f7a73; text-align: left;
+      cursor: pointer; font-size: 13px; font-weight: 600; transition: background .16s, color .16s;
+    }
+    .nav-button:hover { color: var(--green); background: #f5f8f5; }
+    .nav-button.active { color: var(--green); background: var(--green-soft); }
+    .nav-icon { display: inline-grid; place-items: center; width: 19px; font-size: 16px; }
+    .nav-count { margin-left: auto; min-width: 21px; padding: 3px 6px; border-radius: 99px; color: #8d5a28; background: #fff0dd; text-align: center; font-size: 10px; font-weight: 800; }
+    .sidebar-spacer { flex: 1; }
+    .shift-card { padding: 15px; border: 1px solid var(--line); border-radius: 13px; background: #fbfcfa; }
+    .shift-head { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 700; }
+    .live-dot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #62a978; box-shadow: 0 0 0 3px #e6f4e9; }
+    .shift-note { margin: 8px 0 12px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .shift-progress { height: 5px; border-radius: 99px; background: #e9eee9; overflow: hidden; }
+    .shift-progress span { display: block; width: 66%; height: 100%; border-radius: inherit; background: var(--green); }
+    .profile { display: flex; align-items: center; gap: 10px; margin-top: 15px; padding: 11px 8px 2px; }
+    .avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: #654d34; background: #f1dfca; font-size: 12px; font-weight: 800; }
+    .profile-name { font-size: 12px; font-weight: 700; }
+    .profile-role { margin-top: 3px; color: var(--muted); font-size: 10px; }
+    .main { min-width: 0; }
+    .topbar {
+      position: sticky; top: 0; z-index: 3; display: flex; height: 70px; align-items: center;
+      justify-content: space-between; gap: 18px; padding: 0 36px; border-bottom: 1px solid var(--line);
+      background: rgba(255,255,255,.92); backdrop-filter: blur(12px);
+    }
+    .breadcrumb { color: var(--muted); font-size: 12px; }
+    .breadcrumb strong { color: var(--ink); font-weight: 700; }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .today { color: #89928c; font-size: 11px; }
+    .icon-button, .secondary-button, .primary-button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 9px;
+      cursor: pointer; transition: transform .15s, background .15s, border-color .15s;
+    }
+    .icon-button:hover, .secondary-button:hover, .primary-button:hover { transform: translateY(-1px); }
+    .icon-button { position: relative; width: 36px; height: 36px; border: 1px solid var(--line); background: #fff; font-size: 15px; }
+    .alert-dot { position: absolute; top: 7px; right: 7px; width: 6px; height: 6px; border-radius: 50%; background: var(--orange); }
+    .secondary-button { min-height: 36px; padding: 0 12px; border: 1px solid var(--line); background: #fff; font-size: 11px; font-weight: 700; }
+    .primary-button { min-height: 37px; padding: 0 14px; border: 1px solid var(--green); color: #fff; background: var(--green); font-size: 11px; font-weight: 700; }
+    .primary-button:hover { background: var(--green-dark); }
+    .danger-button { min-height: 36px; padding: 0 12px; border: 1px solid #efc9c3; border-radius: 9px; color: #a93e35; background: #fff7f5; cursor: pointer; font-size: 11px; font-weight: 700; }
+    .danger-button:hover { background: #fcece8; }
+    #ownerLogout[hidden], #resetRestaurantButton[hidden] { display: none; }
+    .page { width: min(1440px, 100%); margin: 0 auto; padding: 30px 36px 46px; }
+    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+    .eyebrow { margin-bottom: 8px; color: var(--green); font-size: 10px; font-weight: 800; letter-spacing: 1.3px; text-transform: uppercase; }
+    h1 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: clamp(26px, 3vw, 34px); font-weight: 500; letter-spacing: -.8px; }
+    .subheading { margin: 7px 0 0; color: var(--muted); font-size: 12px; }
+    .heading-actions { display: flex; align-items: center; gap: 9px; }
+    .select-control { min-height: 36px; padding: 0 29px 0 11px; border: 1px solid var(--line); border-radius: 9px; color: #58635c; background: #fff; font-size: 11px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .stat-card, .panel { border: 1px solid var(--line); border-radius: 13px; background: var(--paper); box-shadow: var(--shadow); }
+    .stat-card { min-height: 125px; padding: 17px 18px; }
+    .stat-top { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 11px; font-weight: 600; }
+    .stat-icon { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 9px; color: var(--green); background: var(--green-soft); font-size: 14px; }
+    .stat-value { margin-top: 11px; font-family: Georgia, "Times New Roman", serif; font-size: 27px; letter-spacing: -.5px; }
+    .stat-foot { display: flex; align-items: center; gap: 6px; margin-top: 5px; color: #8b948e; font-size: 10px; }
+    .trend { color: #43835d; font-weight: 800; }
+    .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.58fr) minmax(275px, .92fr); gap: 15px; margin-top: 16px; }
+    .panel { min-width: 0; padding: 18px; }
+    .panel-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 17px; }
+    .panel-title { margin: 0; font-size: 13px; font-weight: 750; letter-spacing: -.1px; }
+    .panel-description { margin: 5px 0 0; color: var(--muted); font-size: 10px; }
+    .text-button { padding: 2px 0; border: 0; color: var(--green); background: none; cursor: pointer; font-size: 10px; font-weight: 750; }
+    .chart-legend { display: flex; align-items: center; gap: 14px; color: var(--muted); font-size: 9px; }
+    .legend-mark { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: var(--green); }
+    .legend-mark.faint { background: #dce8df; }
+    .chart-wrap { height: 192px; }
+    .chart-wrap svg { width: 100%; height: 100%; overflow: visible; }
+    .grid-line { stroke: #edf0ed; stroke-width: 1; }
+    .chart-label { fill: #a1a9a3; font-size: 9px; }
+    .chart-area { fill: url(#chartFill); }
+    .chart-line { fill: none; stroke: var(--green); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    .chart-point { fill: #fff; stroke: var(--green); stroke-width: 2; }
+    .chart-foot { display: flex; justify-content: space-between; padding-top: 10px; border-top: 1px solid #f0f2ef; color: var(--muted); font-size: 10px; }
+    .chart-foot strong { color: var(--ink); font-size: 11px; }
+    .occupancy-number { display: flex; align-items: baseline; gap: 6px; margin: 3px 0 13px; font-family: Georgia, "Times New Roman", serif; font-size: 34px; }
+    .occupancy-number span { color: var(--muted); font-family: inherit; font-size: 13px; }
+    .occupancy-bar { display: flex; height: 8px; gap: 3px; margin-bottom: 15px; overflow: hidden; border-radius: 99px; }
+    .occupancy-bar span { border-radius: 99px; background: var(--green); }
+    .occupancy-bar span:nth-child(2) { background: #78a580; }
+    .occupancy-bar span:nth-child(3) { background: #b6cba8; }
+    .occupancy-bar span:nth-child(4) { background: #edf0e9; }
+    .occupancy-key { display: grid; grid-template-columns: 1fr 1fr; gap: 11px 8px; }
+    .key-row { display: flex; align-items: center; gap: 7px; color: #7d8780; font-size: 10px; }
+    .key-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+    .key-dot.waiting { background: #78a580; }
+    .key-dot.reserved { background: #b6cba8; }
+    .key-dot.available { background: #e2e8e1; }
+    .key-row strong { margin-left: auto; color: var(--ink); font-size: 10px; }
+    .lower-grid { display: grid; grid-template-columns: minmax(0, 1.24fr) minmax(275px, .76fr); gap: 15px; margin-top: 15px; }
+    .order-list { display: grid; }
+    .order-row { display: grid; grid-template-columns: 75px minmax(0,1fr) auto; align-items: center; gap: 11px; padding: 12px 0; border-top: 1px solid #f0f2ef; }
+    .order-row:first-child { border-top: 0; padding-top: 1px; }
+    .order-id { font-size: 11px; font-weight: 800; }
+    .order-time { margin-top: 4px; color: var(--muted); font-size: 9px; }
+    .order-main { min-width: 0; }
+    .order-main strong { display: block; overflow: hidden; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .order-main small { display: block; margin-top: 4px; color: var(--muted); font-size: 9px; }
+    .status-pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border-radius: 99px; color: #54755e; background: #edf5ef; white-space: nowrap; font-size: 9px; font-weight: 750; }
+    .status-pill:before { width: 5px; height: 5px; border-radius: 50%; background: currentColor; content: ""; }
+    .status-pill.preparing { color: #a26d37; background: #fff3e5; }
+    .status-pill.ready { color: #4a7562; background: #edf5ef; }
+    .status-pill.new { color: #a34f42; background: #fcece8; }
+    .status-pill.served { color: #78827c; background: #f0f2ef; }
+    .request-list { display: grid; gap: 9px; }
+    .request-item { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid #f0eee8; border-radius: 10px; background: #fffdfa; }
+    .request-icon { display: grid; place-items: center; width: 32px; height: 32px; flex: 0 0 auto; border-radius: 9px; color: #a56e3c; background: var(--orange-soft); font-size: 14px; }
+    .request-copy { min-width: 0; }
+    .request-copy strong { display: block; font-size: 10px; }
+    .request-copy small { display: block; margin-top: 4px; color: var(--muted); font-size: 9px; }
+    .request-item .text-button { margin-left: auto; white-space: nowrap; }
+    .section-view { display: none; }
+    .section-view.active { display: block; }
+    .view-controls { display: flex; align-items: center; gap: 8px; }
+    .segmented { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
+    .segment { padding: 7px 10px; border: 0; border-radius: 6px; color: var(--muted); background: transparent; cursor: pointer; font-size: 10px; font-weight: 700; }
+    .segment.active { color: var(--green); background: var(--green-soft); }
+    .station-tabs { display: flex; align-items: center; gap: 7px; margin: 5px 0 15px; overflow-x: auto; }
+    .station-chip { flex: 0 0 auto; padding: 8px 12px; border: 1px solid var(--line); border-radius: 99px; color: #77817a; background: #fff; cursor: pointer; font-size: 10px; font-weight: 700; }
+    .station-chip.active { border-color: #bed4c4; color: var(--green); background: var(--green-soft); }
+    .station-chip span { margin-left: 6px; color: #9aa39c; font-size: 9px; }
+    .kitchen-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 13px; }
+    .kitchen-column { min-height: 240px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #f9faf8; }
+    .kitchen-column-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 11px; font-size: 11px; font-weight: 800; }
+    .kitchen-column-head span { color: var(--muted); font-size: 9px; font-weight: 600; }
+    .kitchen-card { margin-bottom: 9px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; box-shadow: 0 3px 9px rgba(27,44,35,.025); }
+    .kitchen-card-top { display: flex; justify-content: space-between; gap: 8px; }
+    .kitchen-card-top strong { font-size: 11px; }
+    .kitchen-card-top span { color: #a8753c; font-size: 9px; font-weight: 700; }
+    .kitchen-table { margin-top: 4px; color: var(--muted); font-size: 9px; }
+    .kitchen-items { display: grid; gap: 5px; margin: 11px 0; padding: 9px 0; border-top: 1px dashed #e9ece8; border-bottom: 1px dashed #e9ece8; color: #59645d; font-size: 9px; }
+    .kitchen-items span:before { margin-right: 6px; color: #a8b1aa; content: "•"; }
+    .kitchen-card .primary-button { min-height: 29px; width: 100%; font-size: 9px; }
+    .floor-layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, .72fr); gap: 15px; }
+    .floor-map { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 7px 1px 3px; }
+    .table-tile { position: relative; display: flex; min-height: 116px; flex-direction: column; align-items: center; justify-content: center; gap: 7px; border: 1px solid #dfe6df; border-radius: 14px; background: #f5f8f3; cursor: pointer; transition: transform .15s, box-shadow .15s; }
+    .table-tile:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(27,44,35,.08); }
+    .table-tile.occupied { border-color: #c9dccd; background: #eef5ed; }
+    .table-tile.waiting { border-color: #f1d4b8; background: #fff5e9; }
+    .table-tile.reserved { border-color: #e5e3d4; background: #f8f7ef; }
+    .table-shape { position: relative; display: grid; place-items: center; width: 43px; height: 31px; border: 1px solid #d7dfd7; border-radius: 8px; color: var(--green); background: rgba(255,255,255,.75); font-size: 9px; font-weight: 800; }
+    .table-shape:before, .table-shape:after { position: absolute; left: 8px; right: 8px; height: 3px; border: 1px solid #d7dfd7; border-radius: 3px; background: #fff; content: ""; }
+    .table-shape:before { top: -5px; }
+    .table-shape:after { bottom: -5px; }
+    .table-label { font-size: 10px; font-weight: 750; }
+    .table-meta { color: var(--muted); font-size: 9px; }
+    .table-status-dot { position: absolute; top: 9px; right: 9px; width: 6px; height: 6px; border-radius: 50%; background: #6e9a73; }
+    .table-tile.waiting .table-status-dot { background: var(--orange); }
+    .table-tile.reserved .table-status-dot { background: #c1ae61; }
+    .floor-legend { display: flex; flex-wrap: wrap; gap: 15px; padding-top: 14px; border-top: 1px solid #eff1ee; }
+    .floor-side { display: grid; align-content: start; gap: 13px; }
+    .table-detail { padding: 17px; border: 1px solid var(--line); border-radius: 13px; background: #fff; }
+    .table-detail h3 { margin: 0; font-family: Georgia, serif; font-size: 19px; font-weight: 500; }
+    .table-detail p { margin: 6px 0 13px; color: var(--muted); font-size: 10px; }
+    .detail-row { display: flex; justify-content: space-between; gap: 8px; padding: 9px 0; border-top: 1px solid #f0f2ef; color: var(--muted); font-size: 10px; }
+    .detail-row strong { color: var(--ink); font-size: 10px; }
+    .table-actions { display: grid; gap: 7px; margin-top: 11px; }
+    .table-actions .secondary-button, .table-actions .primary-button { width: 100%; }
+    .menu-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .search-box { display: flex; min-width: 210px; height: 36px; align-items: center; gap: 8px; padding: 0 11px; border: 1px solid var(--line); border-radius: 9px; background: #fff; }
+    .search-box span { color: #98a19b; font-size: 13px; }
+    .search-box input { width: 100%; border: 0; outline: 0; color: var(--ink); background: transparent; font-size: 10px; }
+    .menu-categories { display: flex; gap: 6px; overflow-x: auto; }
+    .menu-card-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
+    .menu-card { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    .food-art { position: relative; display: grid; height: 105px; place-items: center; overflow: hidden; background: linear-gradient(135deg, #f3eadc, #e6eee0); font-size: 39px; }
+    .food-art:before, .food-art:after { position: absolute; width: 105px; height: 105px; border: 1px solid rgba(255,255,255,.55); border-radius: 50%; content: ""; }
+    .food-art:before { transform: translate(-25px, 24px); }
+    .food-art:after { transform: translate(26px, -24px); }
+    .food-art.orange { background: linear-gradient(135deg, #f9e3ca, #f5f0df); }
+    .food-art.rose { background: linear-gradient(135deg, #f3ded6, #f6ebdf); }
+    .food-art.green { background: linear-gradient(135deg, #dcead9, #f3efd9); }
+    .food-art.blue { background: linear-gradient(135deg, #dce8e7, #f2e8d8); }
+    .food-art.purple { background: linear-gradient(135deg, #e8e0ee, #f5ecde); }
+    .food-art .food-emoji { z-index: 1; filter: drop-shadow(0 5px 4px rgba(72,59,39,.15)); }
+    .menu-card-body { padding: 12px; }
+    .menu-card-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .menu-card h3 { margin: 0; font-size: 11px; }
+    .menu-card .price { color: var(--green); font-size: 11px; font-weight: 800; white-space: nowrap; }
+    .menu-card p { min-height: 28px; margin: 6px 0 10px; color: var(--muted); font-size: 9px; line-height: 1.5; }
+    .menu-card-foot { display: flex; align-items: center; justify-content: space-between; padding-top: 9px; border-top: 1px solid #f0f2ef; }
+    .menu-tag { color: #89938c; font-size: 9px; }
+    .availability { display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px; border: 0; border-radius: 99px; color: #4f775b; background: #edf5ef; cursor: pointer; font-size: 9px; font-weight: 700; }
+    .availability.off { color: #8c7168; background: #f4efec; }
+    .empty-state { grid-column: 1/-1; padding: 35px; border: 1px dashed #dfe5df; border-radius: 12px; color: var(--muted); text-align: center; font-size: 11px; }
+    .analytics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .analytics-card { padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    .analytics-card .stat-value { font-size: 25px; }
+    .analytics-card p { margin: 6px 0 0; color: var(--muted); font-size: 10px; }
+    .station-breakdown { display: grid; gap: 13px; }
+    .station-row { display: grid; grid-template-columns: 75px 1fr 38px; align-items: center; gap: 8px; color: var(--muted); font-size: 10px; }
+    .station-bar { height: 7px; border-radius: 99px; background: #eef1ed; overflow: hidden; }
+    .station-bar span { display: block; height: 100%; border-radius: inherit; background: #7eaa86; }
+    .station-row strong { color: var(--ink); text-align: right; font-size: 10px; }
+    .qr-config { margin-bottom: 15px; }
+    .qr-config label { display: block; margin-bottom: 7px; color: #647168; font-size: 10px; font-weight: 750; }
+    .qr-config-row { display: flex; gap: 9px; }
+    .qr-config-row input { min-width: 0; min-height: 38px; flex: 1; padding: 8px 11px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); background: #fff; font-size: 11px; }
+    .qr-help { margin: 8px 0 0; color: var(--muted); font-size: 10px; line-height: 1.55; }
+    .qr-error { margin: 10px 0 0; color: #a34f42; font-size: 10px; }
+    .qr-section-title { margin: 20px 0 11px; font-size: 14px; }
+    .qr-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .qr-card { display: grid; justify-items: center; padding: 17px; border: 1px solid var(--line); border-radius: 13px; background: #fff; box-shadow: var(--shadow); text-align: center; }
+    .qr-card h2 { margin: 0; font-family: Georgia, serif; font-size: 17px; font-weight: 500; }
+    .qr-card-status { margin-top: 5px; color: var(--muted); font-size: 9px; text-transform: capitalize; }
+    .qr-image { display: grid; width: 100%; max-width: 190px; place-items: center; margin: 12px auto; padding: 7px; border: 1px solid #eef0ec; border-radius: 9px; background: #fff; }
+    .qr-image svg { display: block; width: 100%; height: auto; }
+    .qr-card-link { max-width: 100%; overflow-wrap: anywhere; color: var(--muted); font-size: 8px; line-height: 1.45; }
+    .qr-card-actions { display: flex; justify-content: center; gap: 7px; margin-top: 11px; }
+    .qr-card-actions .secondary-button { min-height: 30px; font-size: 9px; }
+    .qr-empty { grid-column: 1/-1; }
+    body.customer-session .sidebar, body.customer-session .topbar { display: none; }
+    body.customer-session .app-shell { display: block; }
+    body.customer-session .main, body.customer-session .page { width: 100%; margin: 0; padding: 0; }
+    body.customer-session .guest-shell { min-height: 100vh; }
+    .role-topbar { position: sticky; top: 0; z-index: 4; display: flex; min-height: 64px; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 24px; border-bottom: 1px solid var(--line); background: #fff; }
+    .role-topbar[hidden] { display: none; }
+    .role-topbar-brand { display: flex; align-items: center; gap: 10px; }
+    .role-topbar-brand .brand-mark { width: 32px; height: 32px; border-radius: 10px; font-size: 15px; }
+    .role-topbar-brand strong { font-family: Georgia, "Times New Roman", serif; font-size: 15px; font-weight: 500; }
+    .role-topbar-label { margin-left: 12px; padding-left: 14px; border-left: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+    .role-session .sidebar, .role-session .topbar { display: none; }
+    .role-session .app-shell { display: block; }
+    .role-session .main { width: 100%; }
+    .role-session .page { width: min(1500px,100%); margin: 0 auto; padding-top: 24px; }
+    .kitchen-session #view-orders .page-heading .heading-actions { display: none; }
+    .customer-session .role-topbar { display: none !important; }
+    .guest-shell { min-height: calc(100vh - 70px); background: #fbfaf6; }
+    .guest-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 20px clamp(18px, 6vw, 70px); border-bottom: 1px solid #eae8df; background: #fff; }
+    .guest-brand { display: flex; align-items: center; gap: 9px; font-family: Georgia, serif; font-size: 17px; }
+    .guest-brand .brand-mark { width: 31px; height: 31px; border-radius: 10px; font-size: 15px; }
+    .table-badge { padding: 8px 11px; border: 1px solid #e8e8de; border-radius: 99px; color: #627068; background: #fff; font-size: 10px; font-weight: 700; }
+    .guest-content { width: min(960px, 100%); margin: 0 auto; padding: 29px 22px 50px; }
+    .guest-welcome { padding: 23px 25px; border-radius: 16px; color: #fff; background: var(--green); }
+    .guest-welcome .eyebrow { color: var(--lime); }
+    .guest-welcome h2 { margin: 0; font-family: Georgia, serif; font-size: 27px; font-weight: 500; }
+    .guest-welcome p { margin: 7px 0 0; color: #d6e5d9; font-size: 11px; }
+    .guest-tools { display: flex; flex-wrap: wrap; gap: 7px; margin: 17px 0; }
+    .guest-tool { padding: 8px 11px; border: 1px solid #e7e7dd; border-radius: 99px; color: #67736a; background: #fff; cursor: pointer; font-size: 9px; font-weight: 700; }
+    .guest-menu-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 11px; }
+    .guest-menu-section { grid-column: 1 / -1; margin: 11px 0 -2px; color: var(--green); font-size: 15px; }
+    .guest-food { display: flex; align-items: center; gap: 11px; padding: 10px; border: 1px solid #ebeae3; border-radius: 12px; background: #fff; }
+    .guest-food .food-art { width: 62px; height: 58px; flex: 0 0 auto; border-radius: 9px; font-size: 24px; }
+    .guest-food .food-art:before, .guest-food .food-art:after { width: 50px; height: 50px; }
+    .guest-food-copy { min-width: 0; flex: 1; }
+    .guest-food-copy strong { display: block; font-size: 10px; }
+    .guest-food-copy small { display: block; overflow: hidden; margin-top: 4px; color: var(--muted); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+    .guest-food-copy b { display: block; margin-top: 5px; color: var(--green); font-size: 10px; }
+    .add-food { display: grid; width: 29px; height: 29px; flex: 0 0 auto; place-items: center; border: 1px solid #dce7dc; border-radius: 8px; color: var(--green); background: #f5f9f4; cursor: pointer; font-size: 16px; }
+    .guest-cart { position: sticky; bottom: 12px; display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 19px; padding: 12px 14px; border: 1px solid #e4e9e1; border-radius: 12px; background: rgba(255,255,255,.96); box-shadow: 0 8px 25px rgba(28,48,35,.1); }
+    .cart-summary strong { display: block; font-size: 11px; }
+    .cart-summary small { display: block; margin-top: 4px; color: var(--muted); font-size: 9px; }
+    .guest-cart .primary-button { min-width: 145px; }
+    .guest-receipt { padding: 27px; border: 1px solid #e7eae4; border-radius: 14px; background: #fff; text-align: center; }
+    .receipt-check { display: grid; width: 43px; height: 43px; place-items: center; margin: 0 auto 13px; border-radius: 50%; color: var(--green); background: var(--green-soft); font-size: 20px; }
+    .guest-receipt h2 { margin: 0; font-family: Georgia, serif; font-weight: 500; }
+    .guest-receipt p { color: var(--muted); font-size: 11px; }
+    .receipt-items { max-width: 340px; margin: 18px auto; text-align: left; }
+    .receipt-row { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid #f0f2ef; font-size: 10px; }
+    .receipt-total { font-weight: 800; }
+    .toast { position: fixed; right: 23px; bottom: 22px; z-index: 10; max-width: min(360px, calc(100vw - 32px)); padding: 12px 16px; border: 1px solid #d5e4d8; border-radius: 10px; color: #fff; background: #244e3a; box-shadow: 0 8px 25px rgba(21,46,32,.2); font-size: 11px; opacity: 0; pointer-events: none; transform: translateY(8px); transition: opacity .2s, transform .2s; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .modal-backdrop { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; padding: 16px; background: rgba(24,36,29,.35); }
+    .modal { width: min(410px, 100%); padding: 21px; border: 1px solid var(--line); border-radius: 15px; background: #fff; box-shadow: 0 20px 70px rgba(20,40,28,.2); }
+    .modal h2 { margin: 0; font-family: Georgia, serif; font-size: 21px; font-weight: 500; }
+    .modal p { color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 17px; }
+    .modal-close { float: right; width: 28px; height: 28px; border: 0; border-radius: 7px; color: var(--muted); background: #f4f6f3; cursor: pointer; }
+    .field-label { display: block; margin: 13px 0 6px; color: #6e7971; font-size: 10px; font-weight: 700; }
+    .field-input { width: 100%; min-height: 37px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: 11px; }
+    .guest-only { display: none; }
+    @media (max-width: 1100px) {
+      .app-shell { grid-template-columns: 215px minmax(0, 1fr); }
+      .page { padding-right: 25px; padding-left: 25px; }
+      .topbar { padding-right: 25px; padding-left: 25px; }
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .menu-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .qr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 780px) {
+      .app-shell { display: block; padding-bottom: 63px; }
+      .sidebar { position: fixed; inset: auto 0 0; width: 100%; height: 62px; flex-direction: row; align-items: center; justify-content: center; padding: 5px 8px; border-top: 1px solid var(--line); border-right: 0; }
+      .brand, .nav-label, .sidebar-spacer, .shift-card, .profile { display: none; }
+      .nav-list { width: auto; flex: 5; display: flex; justify-content: space-around; gap: 1px; }
+      .nav-list:last-of-type { flex: 1; }
+      .nav-button { width: auto; min-width: 42px; flex-direction: column; justify-content: center; gap: 2px; padding: 6px 4px; font-size: 8px; }
+      .nav-icon { font-size: 15px; }
+      .nav-count { position: absolute; transform: translate(13px,-13px); padding: 2px 4px; font-size: 8px; }
+      .topbar { height: 58px; padding: 0 16px; }
+      .role-topbar { min-height: 58px; padding: 8px 13px; }
+      .role-topbar-label { margin-left: 6px; padding-left: 8px; }
+      .today { display: none; }
+      .page { padding: 23px 16px 30px; }
+      .page-heading { align-items: flex-start; }
+      .heading-actions { flex-wrap: wrap; justify-content: flex-end; }
+      .dashboard-grid, .lower-grid, .floor-layout { grid-template-columns: 1fr; }
+      .kitchen-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .floor-side { grid-template-columns: 1fr 1fr; }
+      .table-detail { grid-column: span 2; }
+    }
+    @media (max-width: 520px) {
+      .topbar { gap: 8px; padding-right: 10px; padding-left: 10px; }
+      .breadcrumb { min-width: 0; flex: 1; }
+      .breadcrumb span { display: none; }
+      .top-actions { gap: 4px; }
+      .top-actions .secondary-button { padding-right: 7px; padding-left: 7px; font-size: 9px; }
+      #guestModeButton span { display: none; }
+      .role-topbar { flex-wrap: wrap; }
+      .role-topbar .heading-actions { width: auto; justify-content: flex-start; }
+      .page-heading { flex-direction: column; gap: 14px; }
+      .heading-actions { width: 100%; justify-content: flex-start; }
+      .stats-grid { gap: 9px; }
+      .stat-card { min-height: 112px; padding: 13px; }
+      .stat-value { font-size: 23px; }
+      .stat-top { font-size: 10px; }
+      .stat-icon { width: 25px; height: 25px; }
+      .kitchen-grid { grid-template-columns: 1fr; }
+      .floor-map { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+      .table-tile { min-height: 102px; }
+      .floor-side { grid-template-columns: 1fr; }
+      .table-detail { grid-column: auto; }
+      .menu-card-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+      .food-art { height: 82px; font-size: 32px; }
+      .menu-card-body { padding: 9px; }
+      .menu-card h3 { font-size: 10px; }
+      .analytics-grid { grid-template-columns: 1fr; }
+      .qr-grid { grid-template-columns: 1fr; }
+      .chart-wrap { height: 160px; }
+      .order-row { grid-template-columns: 62px minmax(0,1fr) auto; gap: 7px; }
+      .status-pill { padding: 4px 6px; font-size: 8px; }
+      .guest-menu-grid { grid-template-columns: 1fr; }
+      .guest-content { padding: 19px 14px 35px; }
+      .guest-welcome { padding: 19px; }
+      .guest-welcome h2 { font-size: 23px; }
+      .guest-cart { bottom: 68px; }
+      .request-item .text-button { font-size: 9px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *:before, *:after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+    }
+    @media print {
+      .sidebar, .topbar, .toast, #modalRoot, .qr-config, .qr-heading-actions, .qr-card-actions { display: none !important; }
+      .app-shell, .main, .page { display: block !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
+      .section-view { display: none !important; }
+      #view-qr.section-view.active { display: block !important; }
+      .qr-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+      .qr-card { break-inside: avoid; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="brand">
+        <div class="brand-mark">A</div>
+        <div><div class="brand-name">Amrit &amp; Vana</div><div class="brand-sub">Restaurant OS</div></div>
+      </div>
+      <div class="nav-label">Workspace</div>
+      <nav class="nav-list">
+        <button class="nav-button active" data-view="overview"><span class="nav-icon">⌂</span>Overview</button>
+        <button class="nav-button" data-view="orders"><span class="nav-icon">▤</span>Orders<span class="nav-count" id="newOrderCount">2</span></button>
+        <button class="nav-button" data-view="floor"><span class="nav-icon">▦</span>Floor plan</button>
+        <button class="nav-button" data-view="qr"><span class="nav-icon">▧</span>QR codes</button>
+        <button class="nav-button" data-view="menu"><span class="nav-icon">☷</span>Menu</button>
+      </nav>
+      <div class="nav-label">Insights</div>
+      <nav class="nav-list">
+        <button class="nav-button" data-view="analytics"><span class="nav-icon">↗</span>Reports</button>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="shift-card">
+        <div class="shift-head"><span>Lunch service</span><span><i class="live-dot"></i>Live</span></div>
+        <div class="shift-note">The team is in the middle of today's lunch shift.</div>
+        <div class="shift-progress"><span></span></div>
+      </div>
+      <div class="profile">
+        <div class="avatar">A</div>
+        <div><div class="profile-name">Amrit</div><div class="profile-role">Restaurant owner</div></div>
+      </div>
+    </aside>
+
+    <header class="role-topbar" id="roleTopbar" hidden>
+      <div class="role-topbar-brand"><div class="brand-mark">A</div><strong>Amrit &amp; Vana</strong><span class="role-topbar-label" id="roleTitle"></span></div>
+      <div class="heading-actions"><button class="secondary-button" type="button" data-back-button>← Back</button><a class="secondary-button" href="./index.html">Manager dashboard</a><button class="secondary-button" id="staffLogout">Log out</button></div>
+    </header>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="breadcrumb"><span>Amrit &amp; Vana</span><span> / </span><strong id="breadcrumbCurrent">Overview</strong></div>
+        <div class="top-actions">
+          <button class="secondary-button" type="button" data-back-button>← Back</button>
+          <span class="today" id="todayLabel"></span>
+          <button class="icon-button" id="notificationButton" aria-label="View notifications">♧<span class="alert-dot"></span></button>
+          <button class="secondary-button" id="guestModeButton">↗ <span>Guest view</span></button>
+          <button class="secondary-button" id="teamPortalsButton">Team portals</button>
+          <button class="secondary-button" id="ownerLogout" hidden>Log out</button>
+        </div>
+      </header>
+
+      <div class="page">
+        <section class="section-view active" id="view-overview">
+          <div class="page-heading">
+            <div><div class="eyebrow">Sunday service · Lunch</div><h1>Good afternoon, Amrit</h1><p class="subheading">Here's what's happening at your restaurant today.</p></div>
+            <div class="heading-actions"><button class="danger-button" id="resetRestaurantButton" hidden>Reset activity</button><select class="select-control" aria-label="Dashboard date range"><option>Today, Nov 29</option><option>This week</option><option>This month</option></select><button class="primary-button" data-go="orders">＋ New order</button></div>
+          </div>
+          <div class="stats-grid">
+            <article class="stat-card"><div class="stat-top"><span>Today's sales</span><span class="stat-icon">₹</span></div><div class="stat-value" id="salesValue">₹2,840</div><div class="stat-foot"><span class="trend">↗ 12.8%</span><span>vs. last Sunday</span></div></article>
+            <article class="stat-card"><div class="stat-top"><span>Total orders</span><span class="stat-icon">▤</span></div><div class="stat-value" id="ordersValue">48</div><div class="stat-foot"><span class="trend">↗ 8.2%</span><span>vs. last Sunday</span></div></article>
+            <article class="stat-card"><div class="stat-top"><span>Tables occupied</span><span class="stat-icon">▦</span></div><div class="stat-value" id="tablesValue">8 <span style="font: 13px system-ui;color:#89928c">/ 12</span></div><div class="stat-foot"><span id="occupancyPercent">67% occupancy right now</span></div></article>
+            <article class="stat-card"><div class="stat-top"><span>Avg. preparation</span><span class="stat-icon">◷</span></div><div class="stat-value">18 <span style="font: 13px system-ui;color:#89928c">min</span></div><div class="stat-foot"><span class="trend">↓ 3 min</span><span>faster than usual</span></div></article>
+          </div>
+          <div class="dashboard-grid">
+            <article class="panel">
+              <div class="panel-header"><div><h2 class="panel-title">Sales overview</h2><p class="panel-description">Revenue throughout the day</p></div><div class="chart-legend"><span><i class="legend-mark"></i>Today</span><span><i class="legend-mark faint"></i>Last Sunday</span></div></div>
+              <div class="chart-wrap" aria-label="Sales chart, today compared with last Sunday">
+                <svg viewBox="0 0 620 205" role="img">
+                  <defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#6b9b78" stop-opacity=".2"/><stop offset="1" stop-color="#6b9b78" stop-opacity="0"/></linearGradient></defs>
+                  <line class="grid-line" x1="45" y1="25" x2="610" y2="25"/><line class="grid-line" x1="45" y1="67" x2="610" y2="67"/><line class="grid-line" x1="45" y1="109" x2="610" y2="109"/><line class="grid-line" x1="45" y1="151" x2="610" y2="151"/>
+                  <text class="chart-label" x="1" y="28">₹800</text><text class="chart-label" x="1" y="70">₹600</text><text class="chart-label" x="1" y="112">₹400</text><text class="chart-label" x="1" y="154">₹200</text><text class="chart-label" x="8" y="195">₹0</text>
+                  <path d="M45 150 C80 143 84 130 115 137 S155 115 185 123 S223 101 255 112 S295 80 325 93 S362 69 395 82 S430 47 465 66 S505 41 535 58 S575 29 610 38 L610 170 L45 170Z" fill="#e2eae1"/>
+                  <path class="chart-area" d="M45 158 C80 152 85 143 115 148 S155 129 185 137 S222 121 255 127 S295 94 325 108 S362 82 395 99 S430 61 465 81 S505 56 535 71 S575 48 610 54 L610 170 L45 170Z"/>
+                  <path class="chart-line" d="M45 158 C80 152 85 143 115 148 S155 129 185 137 S222 121 255 127 S295 94 325 108 S362 82 395 99 S430 61 465 81 S505 56 535 71 S575 48 610 54"/>
+                  <circle class="chart-point" cx="610" cy="54" r="4"/>
+                  <text class="chart-label" x="40" y="192">9 am</text><text class="chart-label" x="175" y="192">11 am</text><text class="chart-label" x="315" y="192">1 pm</text><text class="chart-label" x="455" y="192">3 pm</text><text class="chart-label" x="585" y="192">5 pm</text>
+                </svg>
+              </div>
+              <div class="chart-foot"><span>Today's revenue</span><strong id="chartRevenue">₹2,840.00</strong><span>Peak hour <strong>1:00 pm</strong></span></div>
+            </article>
+            <article class="panel">
+              <div class="panel-header"><div><h2 class="panel-title">Table occupancy</h2><p class="panel-description">Live floor status</p></div><button class="text-button" data-go="floor">Floor plan →</button></div>
+              <div class="occupancy-number"><strong id="occupiedNumber">8</strong><span>of 12 tables</span></div>
+              <div class="occupancy-bar" aria-label="Table occupancy overview"><span></span><span></span><span></span><span></span></div>
+              <div class="occupancy-key">
+                <div class="key-row"><i class="key-dot"></i>Dining<strong id="diningCount">5</strong></div>
+                <div class="key-row"><i class="key-dot waiting"></i>Awaiting food<strong id="waitingCount">3</strong></div>
+                <div class="key-row"><i class="key-dot reserved"></i>Reserved<strong>2</strong></div>
+                <div class="key-row"><i class="key-dot available"></i>Available<strong id="availableCount">2</strong></div>
+              </div>
+            </article>
+          </div>
+          <div class="lower-grid">
+            <article class="panel">
+              <div class="panel-header"><div><h2 class="panel-title">Recent orders</h2><p class="panel-description">A live look at today's service</p></div><button class="text-button" data-go="orders">All orders →</button></div>
+              <div class="order-list" id="recentOrders"></div>
+            </article>
+            <article class="panel">
+              <div class="panel-header"><div><h2 class="panel-title">Table requests</h2><p class="panel-description">Customers need a hand</p></div><span class="status-pill new" id="requestCount">2 open</span></div>
+              <div class="request-list" id="requestList"></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="section-view" id="view-orders">
+          <div class="page-heading"><div><div class="eyebrow">Kitchen display system</div><h1>Orders &amp; kitchen</h1><p class="subheading">Keep every station moving in sync.</p></div><div class="heading-actions"><button class="secondary-button" id="newDemoOrder">＋ Add demo order</button><button class="primary-button" id="openGuestOrder">↗ Guest ordering</button></div></div>
+          <div class="station-tabs" id="stationTabs">
+            <button class="station-chip active" data-station="All">All stations <span>0</span></button>
+            <button class="station-chip" data-station="Tandoor">Tandoor <span>0</span></button>
+            <button class="station-chip" data-station="Curry">Curry <span>0</span></button>
+            <button class="station-chip" data-station="Drinks">Drinks <span>0</span></button>
+            <button class="station-chip" data-station="Dessert">Dessert <span>0</span></button>
+          </div>
+          <div class="kitchen-grid" id="kitchenGrid"></div>
+          <article class="panel" style="margin-top:15px">
+            <div class="panel-header"><div><h2 class="panel-title">All active orders</h2><p class="panel-description">Order progress is shared with guests in real time.</p></div><span class="status-pill preparing">Live service</span></div>
+            <div class="order-list" id="allOrders"></div>
+          </article>
+        </section>
+
+        <section class="section-view" id="view-floor">
+          <div class="page-heading"><div><div class="eyebrow">Live restaurant map</div><h1>Floor plan</h1><p class="subheading">Tap a table to see its service details and take action.</p></div><div class="heading-actions"><button class="secondary-button" id="seatNextTable">Seat next party</button><button class="primary-button" id="addFloorRequest">＋ Log a request</button></div></div>
+          <div class="floor-layout">
+            <article class="panel">
+              <div class="panel-header"><div><h2 class="panel-title">Main dining room</h2><p class="panel-description">12 tables · refreshed just now</p></div><span class="status-pill ready"><i class="live-dot"></i> Live</span></div>
+              <div class="floor-map" id="floorMap"></div>
+              <div class="floor-legend"><div class="key-row"><i class="key-dot"></i>Dining</div><div class="key-row"><i class="key-dot waiting"></i>Awaiting food</div><div class="key-row"><i class="key-dot reserved"></i>Reserved</div><div class="key-row"><i class="key-dot available"></i>Available</div></div>
+            </article>
+            <aside class="floor-side">
+              <div class="panel"><div class="panel-header"><div><h2 class="panel-title">Service requests</h2><p class="panel-description">Tap to mark as handled</p></div></div><div class="request-list" id="floorRequests"></div></div>
+              <div class="table-detail" id="tableDetail"></div>
+            </aside>
+          </div>
+        </section>
+
+        <section class="section-view" id="view-menu">
+          <div class="page-heading"><div><div class="eyebrow">Guest-facing menu</div><h1>Menu management</h1><p class="subheading">Keep dish details up to date and control availability.</p></div><div class="heading-actions"><button class="primary-button" id="addMenuItem">＋ Add menu item</button></div></div>
+          <div class="menu-toolbar"><label class="search-box"><span>⌕</span><input id="menuSearch" type="search" placeholder="Search dishes..." aria-label="Search menu dishes"></label><div class="menu-categories" id="menuCategories"></div></div>
+          <div class="menu-card-grid" id="menuCards"></div>
+        </section>
+
+        <section class="section-view" id="view-qr">
+          <div class="page-heading">
+            <div><div class="eyebrow">Scan for access</div><h1>QR codes</h1><p class="subheading">Guest ordering and staff sign-in codes.</p></div>
+            <div class="heading-actions qr-heading-actions"><button class="secondary-button" id="printQrCodes">▧ Print QR cards</button></div>
+          </div>
+          <div class="panel qr-config">
+            <label for="qrBaseUrl">Restaurant app address</label>
+            <div class="qr-config-row"><input id="qrBaseUrl" type="url" autocomplete="url" placeholder="http://computer-ip:8080" aria-describedby="qrHelp qrError"><button class="secondary-button" id="useCurrentUrl">Use page address</button></div>
+            <p class="qr-help" id="qrHelp">Table codes open the guest menu; staff codes open Kitchen or Service sign-in. For phones on the same Wi-Fi, enter this computer's current Wi-Fi IPv4 address and port 8080 (find the address with ipconfig). QR codes update automatically. Do not use localhost or 127.0.0.1; those addresses only work on this computer.</p>
+            <p class="qr-error" id="qrError" role="alert" hidden></p>
+          </div>
+          <h2 class="qr-section-title">Table QR codes</h2>
+          <div class="qr-grid" id="qrGrid" aria-live="polite"></div>
+          <h2 class="qr-section-title">Staff sign-in QR codes</h2>
+          <div class="qr-grid" id="staffQrGrid" aria-live="polite"></div>
+        </section>
+
+        <section class="section-view" id="view-analytics">
+          <div class="page-heading"><div><div class="eyebrow">Owner dashboard</div><h1>Reports &amp; insights</h1><p class="subheading">A quick overview of performance for today's lunch service.</p></div><div class="heading-actions"><select class="select-control" aria-label="Report period"><option>Today, Nov 29</option><option>This week</option><option>This month</option></select><button class="secondary-button" id="exportReport">↓ Export summary</button></div></div>
+          <div class="analytics-grid">
+            <article class="analytics-card"><div class="stat-top">Gross sales <span class="stat-icon">₹</span></div><div class="stat-value" id="reportSales">₹2,840</div><p>Across dine-in and table orders</p></article>
+            <article class="analytics-card"><div class="stat-top">Orders completed <span class="stat-icon">▤</span></div><div class="stat-value" id="reportOrders">48</div><p>Average check ₹59.17</p></article>
+            <article class="analytics-card"><div class="stat-top">Guest rating <span class="stat-icon">☆</span></div><div class="stat-value">4.8 <span style="font:14px system-ui;color:#89928c">/ 5</span></div><p>Based on 126 recent reviews</p></article>
+          </div>
+          <div class="dashboard-grid">
+            <article class="panel"><div class="panel-header"><div><h2 class="panel-title">Sales overview</h2><p class="panel-description">Hourly sales trend for today's service</p></div></div><div class="chart-wrap"><svg viewBox="0 0 620 205" role="img" aria-label="Hourly restaurant sales trend"><defs><linearGradient id="chartFillTwo" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#6b9b78" stop-opacity=".2"/><stop offset="1" stop-color="#6b9b78" stop-opacity="0"/></linearGradient></defs><line class="grid-line" x1="45" y1="25" x2="610" y2="25"/><line class="grid-line" x1="45" y1="67" x2="610" y2="67"/><line class="grid-line" x1="45" y1="109" x2="610" y2="109"/><line class="grid-line" x1="45" y1="151" x2="610" y2="151"/><text class="chart-label" x="1" y="28">₹800</text><text class="chart-label" x="1" y="70">₹600</text><text class="chart-label" x="1" y="112">₹400</text><text class="chart-label" x="1" y="154">₹200</text><path d="M45 158 C80 152 85 143 115 148 S155 129 185 137 S222 121 255 127 S295 94 325 108 S362 82 395 99 S430 61 465 81 S505 56 535 71 S575 48 610 54 L610 170 L45 170Z" fill="url(#chartFillTwo)"/><path class="chart-line" d="M45 158 C80 152 85 143 115 148 S155 129 185 137 S222 121 255 127 S295 94 325 108 S362 82 395 99 S430 61 465 81 S505 56 535 71 S575 48 610 54"/><text class="chart-label" x="40" y="192">9 am</text><text class="chart-label" x="175" y="192">11 am</text><text class="chart-label" x="315" y="192">1 pm</text><text class="chart-label" x="455" y="192">3 pm</text><text class="chart-label" x="585" y="192">5 pm</text></svg></div></article>
+            <article class="panel"><div class="panel-header"><div><h2 class="panel-title">Orders by station</h2><p class="panel-description">Items prepared today</p></div></div><div class="station-breakdown"><div class="station-row"><span>Tandoor</span><div class="station-bar"><span style="width:82%"></span></div><strong>34</strong></div><div class="station-row"><span>Curry</span><div class="station-bar"><span style="width:68%"></span></div><strong>28</strong></div><div class="station-row"><span>Drinks</span><div class="station-bar"><span style="width:49%"></span></div><strong>20</strong></div><div class="station-row"><span>Dessert</span><div class="station-bar"><span style="width:32%"></span></div><strong>13</strong></div></div></article>
+          </div>
+          <article class="panel" style="margin-top:15px"><div class="panel-header"><div><h2 class="panel-title">Service snapshot</h2><p class="panel-description">The key things to know before your next shift.</p></div></div><div class="occupancy-key"><div class="key-row">Average preparation time<strong>18 min</strong></div><div class="key-row">Table turnover<strong>1.8×</strong></div><div class="key-row">Digital orders<strong id="digitalOrderCount">31</strong></div><div class="key-row">Reward points earned<strong>2,460 pts</strong></div></div></article>
+        </section>
+
+        <section class="section-view" id="view-guest">
+          <div class="guest-shell" id="guestContent"></div>
+        </section>
+      </div>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div id="modalRoot"></div>
+
+  <script src="node_modules/qrcode-generator/dist/qrcode.js"></script>
+  <script>
+    (() => {
+      "use strict";
+      const STORAGE_KEY = "olive-thyme-restaurant-demo-v1";
+      const locationParams = new URLSearchParams(location.search);
+      const roleParam = locationParams.get("role");
+      const tableQuery = locationParams.get("table");
+      const queriedTable = Number(tableQuery);
+      const isCustomerSession = roleParam === "customer" || (roleParam === null && tableQuery !== null && Number.isInteger(queriedTable) && queriedTable >= 1 && queriedTable <= 12);
+      const isKitchenSession = roleParam === "kitchen";
+      const isServiceSession = roleParam === "service";
+      const isOwnerSession = !isCustomerSession && !isKitchenSession && !isServiceSession;
+      const guestTable = isCustomerSession && Number.isInteger(queriedTable) && queriedTable >= 1 && queriedTable <= 12 ? queriedTable : 7;
+      const menuRows = [
+        ["Breakfast","Plain Paratha",30,"Tandoor"],["Breakfast","Aloo Paratha",40,"Tandoor"],["Breakfast","Onion Paratha",50,"Tandoor"],["Breakfast","Paneer Paratha",60,"Tandoor"],["Breakfast","Gobi Paratha",40,"Tandoor"],["Breakfast","Onion Aloo Paratha",45,"Tandoor"],["Breakfast","Onion Paneer Paratha",55,"Tandoor"],["Breakfast","Aloo Puri",50,"Tandoor"],["Breakfast","Chole Bhature",70,"Curry"],["Breakfast","Poha",50,"Curry"],["Breakfast","Pav Bhaji",60,"Curry"],["Breakfast","Bread Butter",25,"Tandoor"],["Breakfast","Bread Cheese Garlic (4 pcs)",80,"Tandoor"],["Breakfast","Bread Garlic (4 pcs)",60,"Tandoor"],["Breakfast","Bread Omelette",50,"Tandoor"],["Breakfast","Plain Omelette",30,"Tandoor"],["Breakfast","Masala Omelette",50,"Tandoor"],["Breakfast","Masala Cheese Omelette",60,"Tandoor"],["Breakfast","Paneer Sandwich",70,"Tandoor"],["Breakfast","Aloo Sandwich",50,"Tandoor"],["Breakfast","Chilli Cheese Toast",50,"Tandoor"],["Breakfast","Veg Sandwich (4 pcs)",45,"Tandoor"],["Breakfast","Veg Grilled Sandwich (4 pcs)",55,"Tandoor"],["Breakfast","Veg Cheese Grilled Sandwich (4 pcs)",70,"Tandoor"],["Breakfast","Cheese Sandwich (4 pcs)",65,"Tandoor"],["Breakfast","Grilled Cheese Sandwich (4 pcs)",70,"Tandoor"],["Breakfast","Grilled Sandwich (4 pcs)",55,"Tandoor"],["Breakfast","Macaroni Vegetable",50,"Curry"],["Breakfast","Pasta With Mix Sauce",80,"Curry"],["Breakfast","Pasta With Red Sauce",80,"Curry"],["Breakfast","Pasta With White Sauce",80,"Curry"],["Breakfast","Samosa",15,"Tandoor"],["Breakfast","Paneer Patties",25,"Tandoor"],["Breakfast","Vada Pav (2 pcs)",50,"Tandoor"],["Breakfast","Veg Hot Dog",40,"Tandoor"],
+        ["Chinese","French Fries",57,"Tandoor"],["Chinese","Honey Chilli Potato",80,"Tandoor"],["Chinese","Chilly Crispy Potato",70,"Tandoor"],["Chinese","Chilly Mushroom",90,"Tandoor"],["Chinese","Chilly Paneer Dry (6 pcs)",110,"Tandoor"],["Chinese","Spring Roll (2 pcs)",50,"Tandoor"],["Chinese","Veg Manchurian (6 pcs)",80,"Curry"],["Chinese","Chilly Paneer Gravy (6 pcs)",130,"Curry"],["Chinese","Chilly Garlic Noodles (Veg)",60,"Curry"],["Chinese","Chilly Garlic Noodles (Chicken)",100,"Curry"],["Chinese","Hakka Noodles (Veg)",60,"Curry"],["Chinese","Hakka Noodles (Chicken)",85,"Curry"],["Chinese","Noodles (Veg)",50,"Curry"],["Chinese","Noodles (Chicken)",90,"Curry"],["Chinese","Chopsuey (Veg)",70,"Curry"],["Chinese","Chopsuey (Chicken)",90,"Curry"],["Chinese","Fried Rice (Veg)",50,"Curry"],["Chinese","Fried Rice (Chicken)",90,"Curry"],["Chinese","Momos Dimsums (Veg, 6 pcs)",50,"Tandoor"],["Chinese","Momos Dimsums (Chicken, 6 pcs)",90,"Tandoor"],["Chinese","Fried Momo (Veg, 6 pcs)",70,"Tandoor"],["Chinese","Fried Momo (Chicken, 6 pcs)",90,"Tandoor"],["Chinese","Paneer Momo (6 pcs)",70,"Tandoor"],["Chinese","Plain Maggi",30,"Curry"],["Chinese","Vegetable Masala Maggi",50,"Curry"],["Chinese","Egg Maggi",55,"Curry"],["Chinese","Chilly Chicken Dry (6 pcs)",170,"Tandoor"],["Chinese","Chilly Chicken Gravy (6 pcs)",199,"Curry"],["Chinese","Garlic Chicken Gravy (6 pcs)",199,"Curry"],["Chinese","Lemon Chicken Gravy (6 pcs)",179,"Curry"],
+        ["Main Course","Yellow Dal Tadka",90,"Curry"],["Main Course","Aloo Gobhi Adraki",110,"Curry"],["Main Course","Rajma Masala",80,"Curry"],["Main Course","Dal Makhani",100,"Curry"],["Main Course","Kadhi Pakoda",80,"Curry"],["Main Course","Gobi Masala",80,"Curry"],["Main Course","Jeera Aloo",60,"Curry"],["Main Course","Mix Veg",90,"Curry"],["Main Course","Veg Jalfrezy",90,"Curry"],["Main Course","Bhindi Masala",80,"Curry"],["Main Course","Chana Masala",90,"Curry"],["Main Course","Malai Kofta",130,"Curry"],["Main Course","Mushroom Masala",100,"Curry"],["Main Course","Kadai Paneer",130,"Curry"],["Main Course","Kadai Mushroom",130,"Curry"],["Main Course","Matar Paneer",110,"Curry"],["Main Course","Paneer Bhurji",150,"Curry"],["Main Course","Palak Paneer",120,"Curry"],["Main Course","Masala Soya Chaap",130,"Curry"],["Main Course","Shahi Paneer",130,"Curry"],["Main Course","Paneer Butter Masala",130,"Curry"],["Main Course","Paneer Lababdar",120,"Curry"],["Main Course","Plain Rice",40,"Curry"],["Main Course","Jeera Rice",70,"Curry"],["Main Course","Veg Pulao",75,"Curry"],["Main Course","Mix Raita",50,"Curry"],["Main Course","Onion Salad",30,"Curry"],["Main Course","Green Salad",50,"Curry"],
+        ["Other Delite","Amritsari Kulcha With Chole & Raita",90,"Curry"],["Other Delite","Aloo Kulcha With Chole & Raita",80,"Curry"],["Other Delite","Paneer Kulcha With Chole & Raita",100,"Curry"],["Other Delite","Chole Chawal",50,"Curry"],["Other Delite","Dal Chawal",50,"Curry"],["Other Delite","Rajma Chawal",50,"Curry"],["Other Delite","Veg Haryali Kebab (6 pcs)",70,"Tandoor"],["Other Delite","Veg Seekh Kebab (6 pcs)",60,"Tandoor"],["Other Delite","Veg Biryani",110,"Curry"],["Other Delite","Egg Biryani",130,"Curry"],["Other Delite","Chicken Biryani",180,"Curry"],["Other Delite","Chicken Seek Kebab (6 pcs)",160,"Tandoor"],["Other Delite","Mutton Seek Kebab (6 pcs)",220,"Tandoor"],
+        ["Chinese Combos","Fried Rice Chilly Paneer & French Fries (Veg)",160,"Curry"],["Chinese Combos","Fried Rice Chilly Chicken & French Fries",200,"Curry"],["Chinese Combos","Hakka Noodles, Spring Roll (1 pc) & Momos (4 pcs) (Veg)",110,"Curry"],["Chinese Combos","Hakka Noodles, Spring Roll (1 pc) & Momos (4 pcs) (Chicken)",220,"Curry"],["Chinese Combos","Fried Rice Manchurian (Veg)",100,"Curry"],["Chinese Combos","Fried Rice Manchurian (Chicken)",150,"Curry"],["Chinese Combos","Noodles, Spring Roll & Manchurian (Veg)",130,"Curry"],["Chinese Combos","Noodles, Spring Roll & Manchurian (Chicken)",220,"Curry"],
+        ["Kathi Roll","Chicken Cheese Roll",130,"Tandoor"],["Kathi Roll","Chicken Roll",99,"Tandoor"],["Kathi Roll","Egg Chicken Roll",119,"Tandoor"],["Kathi Roll","Egg Roll",80,"Tandoor"],["Kathi Roll","Paneer Roll",70,"Tandoor"],["Kathi Roll","Paneer Tikka Roll",90,"Tandoor"],["Kathi Roll","Soya Chaap Roll",70,"Tandoor"],["Kathi Roll","Aloo Roll",60,"Tandoor"],["Kathi Roll","Veg Roll",60,"Tandoor"],
+        ["Nonveg Main Course","Tandoori Chicken (Half)",165,"Tandoor"],["Nonveg Main Course","Tandoori Chicken (Full)",320,"Tandoor"],["Nonveg Main Course","Tandoori Afghani Chicken (Half)",190,"Tandoor"],["Nonveg Main Course","Tandoori Afghani Chicken (Full)",350,"Tandoor"],["Nonveg Main Course","Butter Chicken (Half)",210,"Curry"],["Nonveg Main Course","Butter Chicken (Full)",399,"Curry"],["Nonveg Main Course","Chicken Changezi (Half)",220,"Curry"],["Nonveg Main Course","Chicken Changezi (Full)",399,"Curry"],["Nonveg Main Course","Chicken Curry (Half)",200,"Curry"],["Nonveg Main Course","Chicken Curry (Full)",390,"Curry"],["Nonveg Main Course","Chicken Do Pyaza (Half)",210,"Curry"],["Nonveg Main Course","Chicken Do Pyaza (Full)",399,"Curry"],["Nonveg Main Course","Chicken Haryali (Half)",210,"Curry"],["Nonveg Main Course","Chicken Haryali (Full)",399,"Curry"],["Nonveg Main Course","Chicken Kali Mirch (Half)",215,"Curry"],["Nonveg Main Course","Chicken Kali Mirch (Full)",410,"Curry"],["Nonveg Main Course","Chicken Korma (Half)",220,"Curry"],["Nonveg Main Course","Chicken Korma (Full)",430,"Curry"],["Nonveg Main Course","Chicken Lababdar (Half)",215,"Curry"],["Nonveg Main Course","Chicken Lababdar (Full)",410,"Curry"],["Nonveg Main Course","Chicken Masala (Half)",210,"Curry"],["Nonveg Main Course","Chicken Masala (Full)",399,"Curry"],["Nonveg Main Course","Kadai Chicken (Half)",210,"Curry"],["Nonveg Main Course","Kadai Chicken (Full)",399,"Curry"],
+        ["Breads","Butter Naan",40,"Tandoor"],["Breads","Lachha Parantha",30,"Tandoor"],["Breads","Plain Naan",25,"Tandoor"],["Breads","Tandoori Butter Roti",19,"Tandoor"],["Breads","Tandoori Roti",15,"Tandoor"],["Breads","Tawa Roti",10,"Tandoor"]
+      ];
+      const categoryIcons = {"Breakfast":"🍳","Chinese":"🥡","Main Course":"🍛","Other Delite":"🥗","Chinese Combos":"🍱","Kathi Roll":"🌯","Nonveg Main Course":"🍗","Breads":"🫓"};
+      const categoryArt = {"Breakfast":"orange","Chinese":"rose","Main Course":"green","Other Delite":"purple","Chinese Combos":"orange","Kathi Roll":"blue","Nonveg Main Course":"rose","Breads":"green"};
+      const seedMenu = menuRows.map(([category,name,price,station],index)=>({id:index+1,name,category,price,description:"Freshly prepared to order.",emoji:categoryIcons[category],art:categoryArt[category],station,available:true,spice:"—"}));
+      const seedMenuNames = new Set(seedMenu.map(item=>item.name));
+      const legacySeedMenuNames = new Set(["Truffle arancini","Burrata & heirloom tomato","Wood-fired sea bass","Wild mushroom risotto","Herb-roasted chicken","Blood orange spritz","Garden lemonade","Olive oil cake"]);
+      const seedOrders = [
+        { id: "OT-1048", table: 4, name: "Maya R.", items: [{name:"Wood-fired sea bass",quantity:2,station:"Tandoor"},{name:"Blood orange spritz",quantity:2,station:"Drinks"}], status:"preparing", time:"2 min ago", total:82, kind:"Dine-in" },
+        { id: "OT-1047", table: 7, name: "Table 07", items: [{name:"Truffle arancini",quantity:1,station:"Tandoor"},{name:"Wild mushroom risotto",quantity:2,station:"Curry"}], status:"new", time:"4 min ago", total:60, kind:"QR order" },
+        { id: "OT-1046", table: 2, name: "Leo W.", items: [{name:"Herb-roasted chicken",quantity:2,station:"Tandoor"},{name:"Garden lemonade",quantity:2,station:"Drinks"}], status:"ready", time:"8 min ago", total:66, kind:"Dine-in" },
+        { id: "OT-1045", table: 9, name: "Table 09", items: [{name:"Burrata & heirloom tomato",quantity:1,station:"Curry"},{name:"Olive oil cake",quantity:1,station:"Dessert"}], status:"served", time:"12 min ago", total:26, kind:"QR order" },
+        { id: "OT-1044", table: 5, name: "Amir K.", items: [{name:"Wood-fired sea bass",quantity:1,station:"Tandoor"},{name:"Truffle arancini",quantity:1,station:"Tandoor"}], status:"preparing", time:"14 min ago", total:40, kind:"Dine-in" }
+      ];
+      const seedTables = [
+        {id:1,status:"occupied",guests:2,server:"Jamie",total:64,order:"OT-1043"},
+        {id:2,status:"waiting",guests:2,server:"Jamie",total:66,order:"OT-1046"},
+        {id:3,status:"available",guests:0,server:"—",total:0,order:"—"},
+        {id:4,status:"occupied",guests:3,server:"Morgan",total:82,order:"OT-1048"},
+        {id:5,status:"occupied",guests:2,server:"Jamie",total:40,order:"OT-1044"},
+        {id:6,status:"reserved",guests:0,server:"—",total:0,order:"6:30 pm booking"},
+        {id:7,status:"waiting",guests:2,server:"Morgan",total:60,order:"OT-1047"},
+        {id:8,status:"available",guests:0,server:"—",total:0,order:"—"},
+        {id:9,status:"occupied",guests:2,server:"Jamie",total:26,order:"OT-1045"},
+        {id:10,status:"occupied",guests:4,server:"Morgan",total:116,order:"OT-1041"},
+        {id:11,status:"reserved",guests:0,server:"—",total:0,order:"7:00 pm booking"},
+        {id:12,status:"occupied",guests:3,server:"Jamie",total:72,order:"OT-1042"}
+      ];
+      const seedRequests = [
+        {id:1,table:4,type:"Water",icon:"♧",time:"1 min ago"},
+        {id:2,table:7,type:"Napkins",icon:"▤",time:"3 min ago"}
+      ];
+      const clone = value => JSON.parse(JSON.stringify(value));
+      const emptyTables = () => seedTables.map(table=>({...table,status:"available",guests:0,server:"—",total:0,order:"—"}));
+      function loadState() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed && Array.isArray(parsed.orders) && Array.isArray(parsed.menu) && Array.isArray(parsed.tables) && Array.isArray(parsed.requests)) return parsed;
+          }
+        } catch (error) {
+          console.warn("Could not load saved demo data; using the sample restaurant data.", error);
+        }
+        return { orders: clone(seedOrders), menu: clone(seedMenu), tables: clone(seedTables), requests: clone(seedRequests), sales: 2840, totalOrders: 48, selectedTable: 4, cart: [], guestReceipt: null };
+      }
+      const state = loadState();
+      const menuNeedsMigration = state.menuVersion !== 2;
+      if (menuNeedsMigration) {
+        const savedAvailability = new Map(state.menu.map(item=>[item.name,item.available]));
+        state.menu = [
+          ...seedMenu.map(item=>({...item,available:savedAvailability.get(item.name)!==false})),
+          ...state.menu.filter(item=>!legacySeedMenuNames.has(item.name)&&!seedMenuNames.has(item.name))
+        ];
+        state.menuVersion = 2;
+      }
+      state.selectedTable = state.selectedTable || 4;
+      if (!Number.isFinite(state.rewardPoints)) state.rewardPoints = 240;
+      if (!Number.isSafeInteger(state.resetVersion) || state.resetVersion < 0) state.resetVersion = 0;
+      const currentMenuUrl = new URL(location.href);
+      currentMenuUrl.searchParams.delete("table");
+      currentMenuUrl.hash = "";
+      state.qrBaseUrl = typeof state.qrBaseUrl === "string" && state.qrBaseUrl ? state.qrBaseUrl : `${currentMenuUrl.origin}${currentMenuUrl.pathname}`;
+      if (isCustomerSession && Number(state.guestTable) !== guestTable) {
+        state.guestTable = guestTable;
+        state.guestReceipt = null;
+        state.cart = [];
+      }
+      let activeView = "overview";
+      let activeStation = "All";
+      let activeCategory = "All";
+      let operationsSyncWarningShown = false;
+      let toastTimer;
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+      const escapeHTML = value => String(value).replace(/[&<>"']/g, char => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[char]));
+      const money = value => new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR"}).format(Number(value));
+      const persist = () => {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+        catch (error) { console.warn("Could not save demo data in this browser.", error); }
+      };
+      if (menuNeedsMigration) persist();
+      const showToast = message => {
+        const toast = $("#toast");
+        toast.textContent = message;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 2600);
+      };
+      const statusText = status => ({new:"New", preparing:"Preparing", ready:"Ready", served:"Served"})[status] || status;
+      const activeOrders = () => state.orders.filter(order => order.status !== "served");
+      const statusClass = status => `status-pill ${escapeHTML(status)}`;
+      const orderRow = order => {
+        const itemCount=order.items.reduce((sum,item)=>sum+item.quantity,0);
+        return `<div class="order-row"><div><div class="order-id">${escapeHTML(order.id)}</div><div class="order-time">${escapeHTML(order.time)}</div></div><div class="order-main"><strong>Table ${String(order.table).padStart(2,"0")} · ${escapeHTML(order.name)}</strong><small>${itemCount} item${itemCount===1?"":"s"} · ${escapeHTML(order.kind)}</small></div><span class="${statusClass(order.status)}">${statusText(order.status)}</span></div>`;
+      };
+      function updateHeaderDate() {
+        $("#todayLabel").textContent = new Intl.DateTimeFormat("en", {weekday:"short", month:"short", day:"numeric"}).format(new Date());
+      }
+      function updateStats() {
+        const occupied = state.tables.filter(table => table.status === "occupied" || table.status === "waiting").length;
+        const tableStatuses = ["occupied", "waiting", "reserved", "available"];
+        const statusCounts = tableStatuses.map(status => state.tables.filter(table=>table.status===status).length);
+        $$(".occupancy-bar span").forEach((segment,index) => {
+          segment.style.width = `${state.tables.length ? statusCounts[index] / state.tables.length * 100 : 0}%`;
+        });
+        $("#salesValue").textContent = money(state.sales).replace(".00","");
+        $("#chartRevenue").textContent = money(state.sales);
+        $("#ordersValue").textContent = state.totalOrders;
+        $("#reportSales").textContent = money(state.sales).replace(".00","");
+        $("#reportOrders").textContent = state.totalOrders;
+        $("#digitalOrderCount").textContent = state.totalOrders ? 31 + Math.max(0, state.totalOrders - 48) : 0;
+        $("#tablesValue").innerHTML = `${occupied} <span style="font: 13px system-ui;color:#89928c">/ 12</span>`;
+        $("#occupiedNumber").textContent = occupied;
+        $("#occupancyPercent").textContent = `${state.tables.length?Math.round(occupied/state.tables.length*100):0}% occupancy right now`;
+        $("#diningCount").textContent = state.tables.filter(table=>table.status==="occupied").length;
+        $("#waitingCount").textContent = state.tables.filter(table=>table.status==="waiting").length;
+        $("#availableCount").textContent = state.tables.filter(table=>table.status==="available").length;
+        $("#newOrderCount").textContent = state.orders.filter(order=>order.status==="new").length;
+      }
+      function renderOverview() {
+        updateStats();
+        $("#recentOrders").innerHTML = state.orders.slice(0,4).map(orderRow).join("");
+        const requests = state.requests.slice(0,3);
+        $("#requestCount").textContent = `${state.requests.length} open`;
+        $("#requestList").innerHTML = requests.length ? requests.map(request => `<div class="request-item"><div class="request-icon">${escapeHTML(request.icon)}</div><div class="request-copy"><strong>${escapeHTML(request.type)} · Table ${String(request.table).padStart(2,"0")}</strong><small>${escapeHTML(request.time)} · Guest request</small></div><button class="text-button" data-resolve-request="${request.id}">Done</button></div>`).join("") : `<div class="empty-state">All caught up — no open requests.</div>`;
+      }
+      function renderOrders() {
+        const openOrders=activeOrders();
+        $$(".station-chip").forEach(button=>{
+          const station=button.dataset.station;
+          const count=station==="All"?openOrders.length:openOrders.filter(order=>order.items.some(item=>item.station===station)).length;
+          $("span",button).textContent=count;
+        });
+        const candidates = openOrders.filter(order => activeStation === "All" || order.items.some(item=>item.station===activeStation));
+        const columns = ["new","preparing","ready"];
+        $("#kitchenGrid").innerHTML = columns.map(status => {
+          const orders = candidates.filter(order=>order.status===status);
+          return `<div class="kitchen-column"><div class="kitchen-column-head">${statusText(status)} <span>${orders.length} ${orders.length===1?"order":"orders"}</span></div>${orders.length ? orders.map(order => {
+            const items = activeStation==="All" ? order.items : order.items.filter(item=>item.station===activeStation);
+            const action = status==="new" ? "Start preparing" : status==="preparing" ? "Mark ready" : "Mark served";
+            return `<article class="kitchen-card"><div class="kitchen-card-top"><strong>${escapeHTML(order.id)}</strong><span>◷ ${escapeHTML(order.time)}</span></div><div class="kitchen-table">Table ${String(order.table).padStart(2,"0")} · ${escapeHTML(order.name)}</div><div class="kitchen-items">${items.map(item=>`<span>${item.quantity}× ${escapeHTML(item.name)}</span>`).join("")}</div><button class="primary-button" data-advance-order="${escapeHTML(order.id)}">${action}</button></article>`;
+          }).join("") : `<div style="padding:18px 5px;color:#99a29b;text-align:center;font-size:10px">No ${statusText(status).toLowerCase()} orders</div>`}</div>`;
+        }).join("");
+        $("#allOrders").innerHTML = state.orders.length ? state.orders.map(orderRow).join("") : `<div class="empty-state">No orders yet. Try the guest ordering view to place one.</div>`;
+      }
+      function renderFloor() {
+        $("#floorMap").innerHTML = state.tables.map(table => `<button class="table-tile ${escapeHTML(table.status)} ${Number(state.selectedTable)===table.id?"selected":""}" data-table="${table.id}" aria-label="Table ${table.id}, ${escapeHTML(table.status)}"><span class="table-status-dot"></span><span class="table-shape">${String(table.id).padStart(2,"0")}</span><span class="table-label">Table ${String(table.id).padStart(2,"0")}</span><span class="table-meta">${table.status==="available"?"Ready to seat":table.status==="reserved"?"Reserved":`${table.guests} guests · ${money(table.total)}`}</span></button>`).join("");
+        const table = state.tables.find(item=>item.id===Number(state.selectedTable)) || state.tables[0];
+        $("#tableDetail").innerHTML = `<h3>Table ${String(table.id).padStart(2,"0")}</h3><p>${table.status==="available"?"Ready for the next party":table.status==="reserved"?`Reservation · ${escapeHTML(table.order)}`:`${table.guests} guests · ${escapeHTML(table.server)}`}</p><div class="detail-row"><span>Status</span><strong>${escapeHTML(table.status[0].toUpperCase()+table.status.slice(1))}</strong></div><div class="detail-row"><span>Current check</span><strong>${money(table.total)}</strong></div><div class="detail-row"><span>Order / booking</span><strong>${escapeHTML(table.order)}</strong></div><div class="table-actions">${table.status==="available"?`<button class="primary-button" data-seat-table="${table.id}">Seat a party</button>`:`<button class="primary-button" data-request-bill="${table.id}">Request bill</button><button class="secondary-button" data-mark-served="${table.id}">Mark table available</button>`}</div>`;
+        const requests = state.requests;
+        $("#floorRequests").innerHTML = requests.length ? requests.map(request=>`<div class="request-item"><div class="request-icon">${escapeHTML(request.icon)}</div><div class="request-copy"><strong>${escapeHTML(request.type)} · Table ${String(request.table).padStart(2,"0")}</strong><small>${escapeHTML(request.time)}</small></div><button class="text-button" data-resolve-request="${request.id}">Done</button></div>`).join("") : `<div class="empty-state">No guest requests right now.</div>`;
+        updateStats();
+      }
+      function applyOperationalReset(resetVersion, renderAfterReset=true, showNotice=true) {
+        state.orders=[];
+        state.requests=[];
+        state.tables=emptyTables();
+        state.sales=0;
+        state.totalOrders=0;
+        state.selectedTable=1;
+        state.cart=[];
+        state.guestReceipt=null;
+        state.rewardPoints=0;
+        state.resetVersion=resetVersion;
+        persist();
+        if(renderAfterReset) {
+          renderOverview();
+          renderOrders();
+          renderFloor();
+          if(isCustomerSession) renderGuest();
+        }
+        if(showNotice) showToast("Restaurant activity was reset by the owner.");
+      }
+      async function refreshOperations() {
+        const response=await fetch("/api/operations",{cache:"no-store"});
+        if(!response.ok) {
+          const error=new Error(`Operations sync failed with HTTP ${response.status}.`);
+          error.status=response.status;
+          throw error;
+        }
+        const operations=await response.json();
+        if(!Array.isArray(operations.orders)||!Array.isArray(operations.requests)||!Array.isArray(operations.tables)||!Number.isSafeInteger(operations.resetVersion)) {
+          throw new Error("The server returned invalid restaurant operations data.");
+        }
+        if(operations.resetVersion>state.resetVersion) applyOperationalReset(operations.resetVersion,false,false);
+        state.orders=operations.orders;
+        state.requests=operations.requests;
+        state.resetVersion=operations.resetVersion;
+        if(state.resetVersion>0) {
+          state.totalOrders=operations.orders.length;
+          state.sales=operations.orders.reduce((total,order)=>total+(Number.isFinite(Number(order.total))?Number(order.total):0),0);
+        }
+        operations.tables.forEach(sharedTable=>{
+          const table=state.tables.find(item=>item.id===Number(sharedTable.id));
+          if(table) Object.assign(table,sharedTable);
+        });
+        persist();
+        renderOrders();
+        renderOverview();
+        renderFloor();
+      }
+      function startOperationsSync() {
+        const sync=async()=>{
+          try {
+            await refreshOperations();
+            operationsSyncWarningShown=false;
+          } catch(error) {
+            if(isOwnerSession&&error.status===401) {
+              location.replace("/owner-login.html");
+              return;
+            }
+            if(!operationsSyncWarningShown) {
+              console.error("Could not sync kitchen and service data.",error);
+              showToast("Live restaurant data is unavailable. Check that the server is running.");
+              operationsSyncWarningShown=true;
+            }
+          }
+        };
+        sync();
+        window.setInterval(sync,2500);
+      }
+      let resetSyncWarningShown=false;
+      function startResetVersionSync() {
+        const sync=async()=>{
+          try {
+            const response=await fetch("/api/version",{cache:"no-store"});
+            if(!response.ok) throw new Error(`Reset sync failed with HTTP ${response.status}.`);
+            const result=await response.json();
+            if(!Number.isSafeInteger(result.resetVersion)||result.resetVersion<0) throw new Error("The server returned an invalid reset version.");
+            if(result.resetVersion>state.resetVersion) applyOperationalReset(result.resetVersion);
+            resetSyncWarningShown=false;
+          } catch(error) {
+            if(!resetSyncWarningShown) {
+              console.error("Could not sync restaurant reset state.",error);
+              resetSyncWarningShown=true;
+            }
+          }
+        };
+        sync();
+        window.setInterval(sync,2500);
+      }
+      function createTableQr(tableId, baseUrl) {
+        const url = new URL("customer.html",baseUrl);
+        url.searchParams.set("table", tableId);
+        const qr = window.qrcode(0, "M");
+        qr.addData(url.toString());
+        qr.make();
+        return { qr, url: url.toString() };
+      }
+      function createStaffQr(role, baseUrl) {
+        const url = new URL("login.html",baseUrl);
+        url.searchParams.set("role",role);
+        const qr = window.qrcode(0,"M");
+        qr.addData(url.toString());
+        qr.make();
+        return {qr,url:url.toString()};
+      }
+      function renderQrCodes() {
+        const input = $("#qrBaseUrl");
+        const errorNode = $("#qrError");
+        const grid = $("#qrGrid");
+        const staffGrid = $("#staffQrGrid");
+        const clearGrids = () => { grid.innerHTML=""; staffGrid.innerHTML=""; };
+        errorNode.hidden = true;
+        errorNode.textContent = "";
+        let baseUrl;
+        try {
+          baseUrl = new URL(input.value.trim());
+        } catch (error) {
+          errorNode.textContent = "Enter a valid website address, including https://.";
+          errorNode.hidden = false;
+          clearGrids();
+          return;
+        }
+        if (!["http:", "https:"].includes(baseUrl.protocol) || baseUrl.username || baseUrl.password) {
+          errorNode.textContent = "Use an http:// or https:// address that your guests can open.";
+          errorNode.hidden = false;
+          clearGrids();
+          return;
+        }
+        const hostname=baseUrl.hostname.toLowerCase().replace(/^\[|\]$/g,"");
+        if (hostname==="localhost" || hostname.endsWith(".localhost") || hostname==="::1" || hostname==="0.0.0.0" || /^127(?:\.\d{1,3}){3}$/.test(hostname)) {
+          errorNode.textContent = "This address only works on the computer running the app. Use its Wi-Fi IPv4 address (for example, http://192.168.1.25:8080) for phones on the same Wi-Fi, or use your public website URL.";
+          errorNode.hidden = false;
+          clearGrids();
+          return;
+        }
+        if (typeof window.qrcode !== "function") {
+          errorNode.textContent = "QR generation is unavailable. Run npm install in the restaurant app folder, then reload.";
+          errorNode.hidden = false;
+          clearGrids();
+          return;
+        }
+        try {
+          grid.innerHTML = state.tables.map(table => {
+            const {qr,url} = createTableQr(table.id,baseUrl.toString());
+            const status = table.status === "available" ? "Available" : table.status === "reserved" ? "Reserved" : "In service";
+            const tableLabel=`Table ${String(table.id).padStart(2,"0")}`;
+            const svg=qr.createSvgTag(5,4,{text:`QR code for ${tableLabel}`,id:`qr-description-${table.id}`},{text:`${tableLabel} guest menu`,id:`qr-title-${table.id}`});
+            return `<article class="qr-card" data-qr-card="${table.id}"><h2>${tableLabel}</h2><div class="qr-card-status">${status}</div><div class="qr-image">${svg}</div><div class="qr-card-link">${escapeHTML(url)}</div><div class="qr-card-actions"><button class="secondary-button" data-download-qr="${table.id}">↓ Download SVG</button><a class="secondary-button" href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">Preview</a></div></article>`;
+          }).join("");
+          staffGrid.innerHTML = ["kitchen","service"].map(role => {
+            const {qr,url}=createStaffQr(role,baseUrl.toString());
+            const label=role==="kitchen"?"Kitchen":"Service";
+            const svg=qr.createSvgTag(5,4,{text:`QR code for ${label} staff sign-in`,id:`qr-description-staff-${role}`},{text:`${label} staff sign-in`,id:`qr-title-staff-${role}`});
+            return `<article class="qr-card" data-staff-qr-card="${role}"><h2>${label}</h2><div class="qr-card-status">${label} sign-in</div><div class="qr-image">${svg}</div><div class="qr-card-link">${escapeHTML(url)}</div><div class="qr-card-actions"><button class="secondary-button" data-download-staff-qr="${role}">↓ Download SVG</button><a class="secondary-button" href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">Preview</a></div></article>`;
+          }).join("");
+        } catch (error) {
+          console.error("Could not generate the restaurant QR codes.",error);
+          errorNode.textContent = "Could not generate these QR codes. Check the address and try again.";
+          errorNode.hidden = false;
+          clearGrids();
+        }
+      }
+      function menuCard(item, guest = false) {
+        const art = `<div class="food-art ${escapeHTML(item.art)}"><span class="food-emoji">${escapeHTML(item.emoji)}</span></div>`;
+        if (guest) return `<article class="guest-food">${art}<div class="guest-food-copy"><strong>${escapeHTML(item.name)}</strong><small>${escapeHTML(item.description)}</small><small>${escapeHTML(item.category)}${item.spice&&item.spice!=="—"?` · ${escapeHTML(item.spice)} spice`:""}${item.offer?` · ${escapeHTML(item.offer)}`:""}</small><b>${money(item.price)}</b></div><button class="add-food" data-add-cart="${item.id}" aria-label="Add ${escapeHTML(item.name)}">＋</button></article>`;
+        return `<article class="menu-card">${art}<div class="menu-card-body"><div class="menu-card-title-row"><h3>${escapeHTML(item.name)}</h3><span class="price">${money(item.price)}</span></div><p>${escapeHTML(item.description)}</p><div class="menu-card-foot"><span class="menu-tag">${escapeHTML(item.category)}${item.spice&&item.spice!=="—"?` · ${escapeHTML(item.spice)}`:""}</span><button class="availability ${item.available?"":"off"}" data-toggle-availability="${item.id}">${item.available?"● Available":"○ Sold out"}</button></div></div></article>`;
+      }
+      function renderMenu() {
+        const categories=["All",...new Set(state.menu.map(item=>item.category))];
+        $("#menuCategories").innerHTML = categories.map(category=>`<button class="segment ${activeCategory===category?"active":""}" data-menu-category="${escapeHTML(category)}">${escapeHTML(category)}</button>`).join("");
+        const query = $("#menuSearch").value.trim().toLowerCase();
+        const results = state.menu.filter(item=>(activeCategory==="All"||item.category===activeCategory)&&(!query||`${item.name} ${item.description}`.toLowerCase().includes(query)));
+        $("#menuCards").innerHTML = results.length ? results.map(item=>menuCard(item)).join("") : `<div class="empty-state">No dishes match your search.</div>`;
+      }
+      function renderGuest() {
+        const root = $("#guestContent");
+        if (state.guestReceipt) {
+          const receipt = state.guestReceipt;
+          const paid = receipt.paid;
+          const shownTotal = paid ? receipt.paidTotal : receipt.total;
+          const linkedOrder=state.orders.find(order=>order.id===receipt.id);
+          const kitchenStatus=linkedOrder?`<div class="${statusClass(linkedOrder.status)}" style="justify-content:center;margin:10px auto">${linkedOrder.status==="served"?"Served":"Kitchen: "+statusText(linkedOrder.status)}</div>`:"";
+          const itemRows=receipt.items.map(item=>`<div class="receipt-row"><span>${item.quantity} × ${escapeHTML(item.name)}</span><span>${money(item.price*item.quantity)}</span></div>`).join("");
+          const paymentRows=paid?`<div class="receipt-row"><span>Subtotal</span><span>${money(receipt.total)}</span></div><div class="receipt-row"><span>Tip</span><span>${money(receipt.tip)}</span></div>`:"";
+          const perGuestRow=paid?`<div class="receipt-row"><span>Per guest</span><strong>${money(shownTotal/receipt.splitCount)}</strong></div>`:"";
+          const receiptInfo=paid?`Receipt ${escapeHTML(receipt.id)} · Paid by ${escapeHTML(receipt.paymentMethod)} · Split ${receipt.splitCount} way${receipt.splitCount===1?"":"s"}`:`Your order <strong>${escapeHTML(receipt.id)}</strong> has been sent to our kitchen. Estimated preparation time: 15–20 minutes.`;
+          const reviewForm=receipt.review?`<div class="guest-tool" style="display:inline-block">Thanks for sharing your ${receipt.rating}-star review.</div>`:`<div style="max-width:380px;margin:18px auto 0;text-align:left"><label class="field-label" for="reviewRating">How was your visit?</label><select class="field-input" id="reviewRating"><option value="5">★★★★★ — Loved it</option><option value="4">★★★★ — Very good</option><option value="3">★★★ — Good</option><option value="2">★★ — Could be better</option><option value="1">★ — Not for me</option></select><label class="field-label" for="reviewText">Share a few words (optional)</label><textarea class="field-input" id="reviewText" rows="3" maxlength="400" placeholder="Tell us what you enjoyed..."></textarea><button class="primary-button" id="submitReview" style="width:100%;margin-top:10px">Send review</button></div>`;
+          const returnLabel=isCustomerSession?"Back to menu":"Return to restaurant dashboard";
+          const receiptActions=paid?`<p>You earned ${Math.floor(receipt.total)} Amrit points. Your balance is ${state.rewardPoints} points.</p>${reviewForm}<button class="text-button" id="closeGuestView" style="display:block;margin:15px auto 0">${returnLabel}</button>`:`<p>You'll earn ${Math.floor(receipt.total)} Amrit points with this order.</p><button class="primary-button" id="openPayment" style="min-width:190px">Pay &amp; close bill →</button>`;
+          root.innerHTML = `<div class="guest-content"><button class="secondary-button" type="button" data-back-button>← Back</button><div class="guest-receipt"><div class="receipt-check">${paid?"✓":"◷"}</div><div class="eyebrow">${paid?"Electronic receipt · Payment complete":"Order received"}</div><h2>${paid?"Thanks for dining with us":"Your order is in the kitchen"}</h2><p>${receiptInfo}</p>${kitchenStatus}<div class="receipt-items">${itemRows}${paymentRows}<div class="receipt-row receipt-total"><span>${paid?"Paid total":"Order total"}</span><span>${money(shownTotal)}</span></div>${perGuestRow}</div>${receiptActions}</div></div>`;
+          return;
+        }
+        const menu = state.menu.filter(item=>item.available);
+        const menuSections=Array.from(new Set(menu.map(item=>item.category))).map(category=>`<h3 class="guest-menu-section">${escapeHTML(category)}</h3>${menu.filter(item=>item.category===category).map(item=>menuCard(item,true)).join("")}`).join("");
+        root.innerHTML = `<div class="guest-top"><button class="secondary-button" type="button" data-back-button>← Back</button><div class="guest-brand"><div class="brand-mark">A</div>Amrit &amp; Vana</div><span class="table-badge">⌖ Table ${String(guestTable).padStart(2,"0")}</span></div><div class="guest-content"><div class="guest-welcome"><div class="eyebrow">A little moment for you</div><h2>Good food, no hurry.</h2><p>Fresh from our kitchen, made with care. Order whenever you're ready.</p></div><div class="guest-tools"><button class="guest-tool" data-guest-request="Water">♧ Request water</button><button class="guest-tool" data-guest-request="Napkins">▤ Need napkins</button><button class="guest-tool" data-guest-request="Bill">▤ Ask for the bill</button><button class="guest-tool" id="wifiButton">⌁ Free Wi-Fi</button><button class="guest-tool" id="rewardsButton">☆ ${state.rewardPoints} reward points</button><button class="guest-tool" id="gameButton">♧ Play a quick game</button></div><div class="panel-header" style="margin:3px 0 12px"><div><h2 class="panel-title">Today's menu</h2><p class="panel-description">A few favourites, prepared fresh to order.</p></div></div><div class="guest-menu-grid">${menuSections}</div><div class="guest-cart"><div class="cart-summary"><strong id="cartCount">Your order is empty</strong><small id="cartTotal">Add something you love</small></div><button class="primary-button" id="placeOrder" ${state.cart.length?"":"disabled"}>Review &amp; order →</button></div></div>`;
+        updateCartSummary();
+      }
+      function updateCartSummary() {
+        const count = state.cart.reduce((sum,item)=>sum+item.quantity,0);
+        const total = state.cart.reduce((sum,item)=>sum+item.price*item.quantity,0);
+        const countNode = $("#cartCount");
+        if (!countNode) return;
+        countNode.textContent = count ? `${count} ${count===1?"item":"items"} in your order` : "Your order is empty";
+        $("#cartTotal").textContent = count ? `Subtotal ${money(total)} · 15–20 min` : "Add something you love";
+        $("#placeOrder").disabled = !count;
+      }
+      function navigate(view, recordHistory = true) {
+        if (recordHistory && view!==activeView && !isCustomerSession && !isKitchenSession && !isServiceSession) {
+          const nextUrl=new URL(location.href);
+          nextUrl.hash=view;
+          window.history.pushState({restaurantView:view},"",nextUrl);
+        }
+        activeView = view;
+        $$(".section-view").forEach(section=>section.classList.toggle("active",section.id===`view-${view}`));
+        $$(".nav-button").forEach(button=>button.classList.toggle("active",button.dataset.view===view));
+        $("#breadcrumbCurrent").textContent = ({overview:"Overview",orders:"Orders",floor:"Floor plan",qr:"QR codes",menu:"Menu",analytics:"Reports",guest:"Guest menu"})[view] || "Overview";
+        if (view==="overview") renderOverview();
+        if (view==="orders") renderOrders();
+        if (view==="floor") renderFloor();
+        if (view==="qr") {
+          $("#qrBaseUrl").value=state.qrBaseUrl;
+          renderQrCodes();
+        }
+        if (view==="menu") renderMenu();
+        if (view==="guest") renderGuest();
+      }
+      function goBack() {
+        if (window.history.length > 1) {
+          window.history.back();
+          return;
+        }
+        window.location.assign("index.html");
+        window.scrollTo({top:0,behavior:"smooth"});
+      }
+      async function advanceOrder(id) {
+        const order = state.orders.find(item=>item.id===id);
+        if (!order) return;
+        const next = {new:"preparing",preparing:"ready",ready:"served"};
+        const status=next[order.status];
+        if(!status) return;
+        try {
+          const response=await fetch(`/api/orders/${encodeURIComponent(id)}`,{
+            method:"PATCH",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({status})
+          });
+          if(!response.ok) throw new Error(`Order update failed with HTTP ${response.status}.`);
+          const updatedOrder=await response.json();
+          const currentOrder=state.orders.find(item=>item.id===id);
+          if(currentOrder) Object.assign(currentOrder,updatedOrder);
+          if(status==="served") {
+            const table=state.tables.find(item=>item.id===order.table);
+            if(table) table.status="occupied";
+          }
+          persist();
+          renderOrders();
+          renderOverview();
+          renderFloor();
+          showToast(`${id} marked ${statusText(status).toLowerCase()}.`);
+        } catch(error) {
+          console.error("Could not update the kitchen order.",error);
+          showToast("Could not update the order. Check the server connection and try again.");
+        }
+      }
+      async function resolveRequest(id) {
+        const request=state.requests.find(item=>item.id===Number(id));
+        if(!request) return;
+        try {
+          const response=await fetch(`/api/requests/${encodeURIComponent(request.id)}`,{method:"DELETE"});
+          if(!response.ok) throw new Error(`Request update failed with HTTP ${response.status}.`);
+          state.requests=state.requests.filter(item=>item.id!==request.id);
+          persist();
+          renderOverview();
+          renderFloor();
+          showToast(`${request.type} request for Table ${String(request.table).padStart(2,"0")} handled.`);
+        } catch(error) {
+          console.error("Could not resolve the guest request.",error);
+          showToast("Could not update the request. Check the server connection and try again.");
+        }
+      }
+      async function addRequest(table, type) {
+        const icons = {Water:"♧",Napkins:"▤",Bill:"▤",Assistance:"♧"};
+        const temporaryId=Date.now();
+        state.requests.unshift({id:temporaryId,table:Number(table),type,icon:icons[type]||"♧",time:"just now"});
+        persist();
+        renderOverview();
+        renderFloor();
+        try {
+          const response=await fetch("/api/requests",{
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({table:Number(table),type})
+          });
+          if(!response.ok) throw new Error(`Request could not be saved with HTTP ${response.status}.`);
+          const savedRequest=await response.json();
+          state.requests=state.requests.filter(request=>request.id!==temporaryId);
+          state.requests.unshift(savedRequest);
+          persist();
+          renderOverview();
+          renderFloor();
+        } catch(error) {
+          console.error("Could not save the guest request.",error);
+          state.requests=state.requests.filter(request=>request.id!==temporaryId);
+          persist();
+          renderOverview();
+          renderFloor();
+          showToast("Could not send the request. Check the server connection and try again.");
+        }
+      }
+      async function addOrder(items, table=7, name="Table 07", kind="QR order") {
+        if(!items.length) return null;
+        const response=await fetch("/api/orders",{
+          method:"POST",
+          headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({
+            table:Number(table),
+            name,
+            kind,
+            items:items.map(({name,quantity,price,station})=>({name,quantity,price,station}))
+          })
+        });
+        const order=await response.json();
+        if(!response.ok) throw new Error(order.error||`Order submission failed with HTTP ${response.status}.`);
+        state.orders.unshift(order);
+        state.totalOrders+=1;
+        state.sales+=order.total;
+        const floorTable=state.tables.find(item=>item.id===Number(table));
+        if(floorTable) {
+          floorTable.status="waiting";
+          floorTable.guests=Math.max(floorTable.guests,2);
+          floorTable.total+=order.total;
+          floorTable.order=order.id;
+        }
+        persist();
+        updateStats();
+        return order;
+      }
+      async function submitGuestOrder(button) {
+        const items=state.cart.map(item=>({...item}));
+        if(!items.length) return;
+        button.disabled=true;
+        try {
+          const order=await addOrder(items,guestTable,`Table ${String(guestTable).padStart(2,"0")}`,"QR order");
+          if(!order) return;
+          state.guestReceipt={id:order.id,items,total:order.total,table:guestTable,paid:false};
+          state.cart=[];
+          persist();
+          hideModal();
+          renderGuest();
+          renderOverview();
+          renderOrders();
+          showToast("Your order was sent to the kitchen.");
+        } catch(error) {
+          console.error("Could not submit the guest order.",error);
+          showToast("Your order could not be sent. Check the connection and try again.");
+        } finally {
+          button.disabled=false;
+        }
+      }
+      function placeGuestOrder() {
+        if (!state.cart.length) return;
+        showModal(`<h2>Review your order</h2><p>We'll send this order straight to our kitchen for Table ${String(guestTable).padStart(2,"0")}.</p><div class="receipt-items">${state.cart.map(item=>`<div class="receipt-row"><span>${item.quantity} × ${escapeHTML(item.name)}</span><span>${money(item.price*item.quantity)}</span></div>`).join("")}<div class="receipt-row receipt-total"><span>Subtotal</span><span>${money(state.cart.reduce((sum,item)=>sum+item.price*item.quantity,0))}</span></div></div><p>Estimated preparation time: 15–20 minutes. You can pay and close the bill when you're ready.</p><div class="modal-actions"><button class="secondary-button" data-close-modal>Keep browsing</button><button class="primary-button" id="confirmGuestOrder">Place order</button></div>`);
+      }
+      function openPayment() {
+        const receipt=state.guestReceipt;
+        if(!receipt||receipt.paid) return;
+        showModal(`<h2>Pay &amp; close your bill</h2><p>Choose how to split the bill, leave a tip, and select a payment method. This is a demo checkout; no payment is processed.</p><label class="field-label" for="splitCount">Split between</label><select class="field-input" id="splitCount"><option value="1">Just me</option><option value="2">2 guests</option><option value="3">3 guests</option><option value="4">4 guests</option></select><label class="field-label" for="tipRate">Add a tip</label><select class="field-input" id="tipRate"><option value="0">No tip</option><option value="10">10% tip</option><option value="15" selected>15% tip</option><option value="20">20% tip</option></select><label class="field-label" for="paymentMethod">Payment method</label><select class="field-input" id="paymentMethod"><option>Card</option><option>Digital wallet</option><option>Cash</option></select><div class="receipt-row" id="paymentBreakdown" style="margin-top:12px"><span>Total · per guest</span><strong>${money(receipt.total*1.15)} · ${money(receipt.total*1.15)}</strong></div><div class="modal-actions"><button class="secondary-button" data-close-modal>Not yet</button><button class="primary-button" id="completePayment">Complete demo payment</button></div>`);
+        const updateBreakdown=()=>{
+          const count=Number($("#splitCount").value);
+          const total=receipt.total*(1+Number($("#tipRate").value)/100);
+          $("#paymentBreakdown").innerHTML=`<span>Total · per guest</span><strong>${money(total)} · ${money(total/count)}</strong>`;
+        };
+        $("#splitCount").addEventListener("change",updateBreakdown);
+        $("#tipRate").addEventListener("change",updateBreakdown);
+      }
+      function startGuestGame() {
+        showModal(`<h2>Quick kitchen quiz</h2><p>Which of these is a bread on our menu?</p><div class="modal-actions" style="justify-content:flex-start"><button class="secondary-button" data-game-answer="Butter Naan">Butter naan</button><button class="secondary-button" data-game-answer="Samosa">Samosa</button><button class="secondary-button" data-game-answer="Chole Bhature">Chole bhature</button></div>`);
+      }
+      function showModal(content) {
+        $("#modalRoot").innerHTML = `<div class="modal-backdrop" data-backdrop><div class="modal" role="dialog" aria-modal="true">${content}</div></div>`;
+      }
+      function showTeamPortals() {
+        showModal(`<h2>Staff portals</h2><p>Kitchen and service staff can open their role page on a separate device and sign in independently. Customers continue to use their table QR codes.</p><div class="modal-actions" style="justify-content:flex-start;flex-wrap:wrap"><button class="secondary-button" data-open-role="kitchen">Kitchen display</button><button class="secondary-button" data-open-role="service">Service staff</button></div>`);
+      }
+      function showResetConfirmation() {
+        showModal(`<h2>Reset restaurant activity?</h2><p>This permanently clears orders, bills and receipts, requests, table activity, sales, and rewards across devices. Your menu, QR setup, and login credentials will be kept.</p><label class="field-label" for="resetPasswordInput">Confirm with the owner password</label><input class="field-input" id="resetPasswordInput" type="password" autocomplete="current-password" maxlength="128" required><p class="error" id="resetError" role="alert" aria-live="polite"></p><div class="modal-actions"><button class="secondary-button" data-close-modal>Cancel</button><button class="danger-button" id="confirmRestaurantReset">Reset activity</button></div>`);
+        $("#resetPasswordInput").focus();
+      }
+      async function resetRestaurant(button) {
+        const password=$("#resetPasswordInput").value;
+        const errorNode=$("#resetError");
+        if(!password) {
+          errorNode.textContent="Enter the owner password to continue.";
+          return;
+        }
+        errorNode.textContent="";
+        button.disabled=true;
+        try {
+          const response=await fetch("/api/reset",{
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({password})
+          });
+          const result=await response.json();
+          if(!response.ok) throw new Error(result.error||"Could not reset restaurant activity.");
+          if(!Number.isSafeInteger(result.resetVersion)) throw new Error("The server returned an invalid reset result.");
+          hideModal();
+          applyOperationalReset(result.resetVersion);
+        } catch(error) {
+          console.error("Could not reset restaurant activity.",error);
+          errorNode.textContent=error.message||"Could not reset activity. Check the connection and try again.";
+          button.disabled=false;
+        }
+      }
+      function openTeamPortal(role) {
+        const routes={customer:"customer.html",kitchen:"kitchen.html",service:"service.html"};
+        const route=routes[role];
+        if(!route) return;
+        const url=new URL(route,location.href);
+        if(role==="customer") url.searchParams.set("table","7");
+        location.assign(url.toString());
+      }
+      function hideModal() { $("#modalRoot").innerHTML=""; }
+      function addToCart(id) {
+        const item=state.menu.find(entry=>entry.id===Number(id));
+        if(!item||!item.available) return;
+        const existing=state.cart.find(entry=>entry.id===item.id);
+        if(existing) existing.quantity+=1;
+        else state.cart.push({...item,quantity:1});
+        persist();
+        updateCartSummary();
+        showToast(`${item.name} added to your order.`);
+      }
+      async function changeTableStatus(id,status) {
+        const table=state.tables.find(item=>item.id===Number(id));
+        if(!table) return;
+        try {
+          const response=await fetch(`/api/tables/${table.id}`,{
+            method:"PATCH",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({status})
+          });
+          if(!response.ok) throw new Error(`Table update failed with HTTP ${response.status}.`);
+          Object.assign(table,await response.json());
+          state.selectedTable=table.id;
+          persist();
+          renderFloor();
+          updateStats();
+          showToast(status==="available"
+            ? `Table ${String(table.id).padStart(2,"0")} is now available.`
+            : `Table ${String(table.id).padStart(2,"0")} is ready for its party.`);
+        } catch(error) {
+          console.error("Could not update the table status.",error);
+          showToast("Could not update the table. Check the server connection and try again.");
+        }
+      }
+      function seatTable(id) {
+        return changeTableStatus(id,"occupied");
+      }
+      function billTable(id) {
+        const table=state.tables.find(item=>item.id===Number(id));
+        if(!table) return;
+        addRequest(table.id,"Bill");
+        showToast(`Bill requested for Table ${String(table.id).padStart(2,"0")}.`);
+      }
+      function addMenuItem() {
+        const menuCategories=Array.from(new Set(state.menu.map(item=>item.category)));
+        showModal(`<h2>Add a menu item</h2><p>New dishes are immediately available for guest ordering.</p><label class="field-label" for="newItemName">Dish name</label><input class="field-input" id="newItemName" maxlength="60" placeholder="e.g. Paneer Tikka"><label class="field-label" for="newItemPrice">Price (₹)</label><input class="field-input" id="newItemPrice" type="number" min="1" max="99999" step="1" placeholder="120"><label class="field-label" for="newItemCategory">Category</label><select class="field-input" id="newItemCategory">${menuCategories.map(category=>`<option>${escapeHTML(category)}</option>`).join("")}</select><div class="modal-actions"><button class="secondary-button" data-close-modal>Cancel</button><button class="primary-button" id="saveMenuItem">Save item</button></div>`);
+      }
+      function updateTableAvailability(id) {
+        return changeTableStatus(id,"available");
+      }
+      function exportSummary() {
+        const rows=[["Metric","Value"],["Gross sales",money(state.sales)],["Orders",state.totalOrders],["Occupied tables",state.tables.filter(t=>t.status==="occupied"||t.status==="waiting").length],["Open service requests",state.requests.length]];
+        const csv=rows.map(row=>row.map(cell=>`"${String(cell).replace(/"/g,'""')}"`).join(",")).join("\r\n");
+        const link=document.createElement("a");
+        link.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+        link.download="amrit-vana-service-summary.csv";
+        link.click();
+        URL.revokeObjectURL(link.href);
+        showToast("Service summary exported.");
+      }
+      document.addEventListener("click", event => {
+        const target=event.target.closest("button");
+        if(!target) return;
+        if(target.hasAttribute("data-back-button")) return goBack();
+        if(target.dataset.view) return navigate(target.dataset.view);
+        if(target.dataset.go) return navigate(target.dataset.go);
+        if(target.id==="guestModeButton"||target.id==="openGuestOrder") return navigate("guest");
+        if(target.id==="closeGuestView") {
+          if(isCustomerSession) {
+            state.guestReceipt=null;
+            state.cart=[];
+            persist();
+            return renderGuest();
+          }
+          return navigate("overview");
+        }
+        if(target.dataset.advanceOrder) return advanceOrder(target.dataset.advanceOrder);
+        if(target.dataset.resolveRequest) return resolveRequest(target.dataset.resolveRequest);
+        if(target.dataset.table) { state.selectedTable=Number(target.dataset.table); persist(); return renderFloor(); }
+        if(target.dataset.seatTable) return seatTable(target.dataset.seatTable);
+        if(target.dataset.requestBill) return billTable(target.dataset.requestBill);
+        if(target.dataset.markServed) return updateTableAvailability(target.dataset.markServed);
+        if(target.dataset.station) {
+          activeStation=target.dataset.station;
+          $$(".station-chip").forEach(button=>button.classList.toggle("active",button===target));
+          return renderOrders();
+        }
+        if(target.dataset.menuCategory) { activeCategory=target.dataset.menuCategory; return renderMenu(); }
+        if(target.dataset.toggleAvailability) {
+          const item=state.menu.find(entry=>entry.id===Number(target.dataset.toggleAvailability));
+          if(item){item.available=!item.available;persist();renderMenu();showToast(`${item.name} ${item.available?"is available":"marked sold out"}.`);}
+          return;
+        }
+        if(target.dataset.addCart) return addToCart(target.dataset.addCart);
+        if(target.dataset.guestRequest) {
+          if(target.dataset.guestRequest==="Bill") return addRequest(guestTable,"Bill"),showToast("Bill requested. A team member will be with you shortly.");
+          addRequest(guestTable,target.dataset.guestRequest);
+          return showToast(`${target.dataset.guestRequest} requested. A team member has been notified.`);
+        }
+        if(target.id==="confirmGuestOrder") {
+          return submitGuestOrder(target);
+        }
+        if(target.id==="openPayment") return openPayment();
+        if(target.id==="resetRestaurantButton") return showResetConfirmation();
+        if(target.id==="confirmRestaurantReset") return resetRestaurant(target);
+        if(target.id==="teamPortalsButton") return showTeamPortals();
+        if(target.dataset.openRole) return openTeamPortal(target.dataset.openRole);
+        if(target.id==="printQrCodes") return window.print();
+        if(target.id==="useCurrentUrl") {
+          const url=new URL(location.href);
+          if(["localhost","127.0.0.1","::1","[::1]"].includes(url.hostname.toLowerCase())) {
+            const errorNode=$("#qrError");
+            errorNode.textContent="This page uses a local-only address. Enter this computer's Wi-Fi IPv4 address instead.";
+            errorNode.hidden=false;
+            return;
+          }
+          url.searchParams.delete("table");
+          url.hash="";
+          state.qrBaseUrl=`${url.origin}${url.pathname}`;
+          $("#qrBaseUrl").value=state.qrBaseUrl;
+          persist();
+          return renderQrCodes();
+        }
+        if(target.dataset.downloadStaffQr) {
+          const role=target.dataset.downloadStaffQr;
+          if(!["kitchen","service"].includes(role)) return;
+          const baseUrl=new URL($("#qrBaseUrl").value.trim());
+          const {qr}=createStaffQr(role,baseUrl.toString());
+          const label=role==="kitchen"?"kitchen":"service";
+          const svg=qr.createSvgTag(10,4,{text:`QR code for ${label} staff sign-in`,id:`qr-description-staff-${role}`},{text:`${label} staff sign-in`,id:`qr-title-staff-${role}`});
+          const downloadUrl=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"}));
+          const link=document.createElement("a");
+          link.href=downloadUrl;
+          link.download=`amrit-vana-${label}-sign-in-qr.svg`;
+          link.click();
+          setTimeout(()=>URL.revokeObjectURL(downloadUrl),1000);
+          return;
+        }
+        if(target.dataset.downloadQr) {
+          const baseUrl=new URL($("#qrBaseUrl").value.trim());
+          const {qr}=createTableQr(Number(target.dataset.downloadQr),baseUrl.toString());
+          const tableLabel=`Table ${String(target.dataset.downloadQr).padStart(2,"0")}`;
+          const svg=qr.createSvgTag(10,4,{text:`QR code for ${tableLabel}`,id:`qr-description-${target.dataset.downloadQr}`},{text:`${tableLabel} guest menu`,id:`qr-title-${target.dataset.downloadQr}`});
+          const downloadUrl=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"}));
+          const link=document.createElement("a");
+          link.href=downloadUrl;
+          link.download=`amrit-vana-table-${String(target.dataset.downloadQr).padStart(2,"0")}-qr.svg`;
+          link.click();
+          setTimeout(()=>URL.revokeObjectURL(downloadUrl),1000);
+          return;
+        }
+        if(target.id==="completePayment") {
+          const receipt=state.guestReceipt;
+          if(!receipt) return;
+          const splitCount=Number($("#splitCount").value);
+          const tipRate=Number($("#tipRate").value);
+          receipt.paid=true;
+          receipt.splitCount=splitCount;
+          receipt.tip=Number((receipt.total*tipRate/100).toFixed(2));
+          receipt.paidTotal=Number((receipt.total+receipt.tip).toFixed(2));
+          receipt.paymentMethod=$("#paymentMethod").value;
+          if(!receipt.rewardCredited) {
+            state.rewardPoints+=Math.floor(receipt.total);
+            receipt.rewardCredited=true;
+          }
+          persist();hideModal();renderGuest();
+          return showToast("Demo payment complete. Your electronic receipt is ready.");
+        }
+        if(target.id==="submitReview") {
+          const receipt=state.guestReceipt;
+          if(!receipt||!receipt.paid) return;
+          receipt.rating=Number($("#reviewRating").value);
+          receipt.review=$("#reviewText").value.trim();
+          persist();renderGuest();
+          return showToast("Thank you for sharing your review.");
+        }
+        if(target.dataset.gameAnswer) {
+          hideModal();
+          if(target.dataset.gameAnswer==="Butter Naan") {
+            state.rewardPoints+=10;
+            persist();
+            renderGuest();
+            return showToast("That's right! You earned 10 bonus Amrit points.");
+          }
+          return showToast("Good guess! Try another round next time.");
+        }
+        if(target.hasAttribute("data-close-modal")) return hideModal();
+        if(target.id==="addMenuItem") return addMenuItem();
+        if(target.id==="saveMenuItem") {
+          const name=$("#newItemName").value.trim();
+          const price=Number($("#newItemPrice").value);
+          if(!name||!Number.isFinite(price)||price<=0){showToast("Enter a dish name and a valid price.");return;}
+          const category=$("#newItemCategory").value;
+          const station=["Chinese","Main Course","Other Delite","Chinese Combos","Nonveg Main Course"].includes(category)?"Curry":"Tandoor";
+          state.menu.push({id:Date.now(),name,category,price,description:"Freshly prepared by our kitchen",emoji:"🍽️",art:"green",station,available:true,spice:"Mild"});
+          persist();hideModal();renderMenu();showToast(`${name} added to the menu.`);
+          return;
+        }
+        if(target.id==="newDemoOrder") {
+          const item=state.menu.find(entry=>entry.available);
+          if(!item){showToast("Add an available dish before creating a demo order.");return;}
+          target.disabled=true;
+          addOrder([{...item,quantity:1}],8,"Table 08","Dine-in").then(order=>{
+            if(!order) return;
+            renderOrders();renderOverview();renderFloor();showToast(`${order.id} added to the kitchen queue.`);
+          }).catch(error=>{
+            console.error("Could not create the demo order.",error);
+            showToast("Could not add the order. Check the server connection and try again.");
+          }).finally(()=>{target.disabled=false;});
+          return;
+        }
+        if(target.id==="seatNextTable") {
+          const table=state.tables.find(entry=>entry.status==="available");
+          if(!table){showToast("There are no available tables right now.");return;}
+          return seatTable(table.id);
+        }
+        if(target.id==="addFloorRequest") {
+          const table=Number(state.selectedTable)||4;
+          addRequest(table,"Assistance");showToast(`Assistance request logged for Table ${String(table).padStart(2,"0")}.`);return;
+        }
+        if(target.id==="wifiButton") return showToast("Ask your server for today's Wi-Fi password.");
+        if(target.id==="rewardsButton") return showToast(`You have ${state.rewardPoints} Amrit points. Earn 1 point for every ₹1 spent.`);
+        if(target.id==="gameButton") return startGuestGame();
+        if(target.id==="notificationButton") return navigate("floor");
+        if(target.id==="exportReport") return exportSummary();
+        if(target.id==="placeOrder") return placeGuestOrder();
+      });
+      $("#staffLogout").addEventListener("click", async () => {
+        const button=$("#staffLogout");
+        button.disabled=true;
+        try {
+          const response=await fetch("/auth/logout",{method:"POST"});
+          if(!response.ok) throw new Error(`Sign-out failed with HTTP ${response.status}.`);
+          location.replace(`login.html?role=${isKitchenSession?"kitchen":"service"}`);
+        } catch(error) {
+          console.error("Could not sign out the staff session.",error);
+          button.disabled=false;
+          showToast("Could not log out. Check the connection and try again.");
+        }
+      });
+      $("#ownerLogout").addEventListener("click", async () => {
+        const button=$("#ownerLogout");
+        button.disabled=true;
+        try {
+          const response=await fetch("/auth/logout",{method:"POST"});
+          if(!response.ok) throw new Error(`Sign-out failed with HTTP ${response.status}.`);
+          location.replace("/owner-login.html");
+        } catch(error) {
+          console.error("Could not sign out the owner session.",error);
+          button.disabled=false;
+          showToast("Could not log out. Check the connection and try again.");
+        }
+      });
+      $("#menuSearch").addEventListener("input",renderMenu);
+      $("#qrBaseUrl").addEventListener("input",()=>{
+        state.qrBaseUrl=$("#qrBaseUrl").value.trim();
+        persist();
+        renderQrCodes();
+      });
+      $("#modalRoot").addEventListener("click",event=>{ if(event.target.matches("[data-backdrop]")) hideModal(); });
+      document.addEventListener("keydown",event=>{ if(event.key==="Escape") hideModal(); });
+      window.addEventListener("popstate",event=>{
+        if(isCustomerSession||isKitchenSession||isServiceSession) return;
+        const view=event.state&&event.state.restaurantView;
+        const validViews=["overview","orders","floor","qr","menu","analytics","guest"];
+        navigate(validViews.includes(view)?view:"overview",false);
+      });
+      updateHeaderDate();
+      $("#ownerLogout").hidden=!isOwnerSession;
+      $("#resetRestaurantButton").hidden=!isOwnerSession;
+      if(isCustomerSession) {
+        state.guestTable=guestTable;
+        document.body.classList.add("customer-session");
+        navigate("guest");
+      } else if(isKitchenSession) {
+        document.body.classList.add("role-session","kitchen-session");
+        $("#roleTitle").textContent="Kitchen display";
+        $("#roleTopbar").hidden=false;
+        navigate("orders");
+      } else if(isServiceSession) {
+        document.body.classList.add("role-session","service-session");
+        $("#roleTitle").textContent="Service staff";
+        $("#roleTopbar").hidden=false;
+        navigate("floor");
+      } else {
+        renderOverview();
+        renderFloor();
+      }
+      if(isKitchenSession||isServiceSession||isOwnerSession) startOperationsSync();
+      if(isCustomerSession) startResetVersionSync();
+      persist();
+    })();
+  </script>
+</body>
+</html>

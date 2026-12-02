@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Amrit &amp; Vana — Menu</title>
+</head>
+<body>
+  <p>Opening the table menu…</p>
+  <script>
+    const destination = new URL("index.html", location.href);
+    const params = new URLSearchParams(location.search);
+    destination.searchParams.set("role", "customer");
+    if (params.has("table")) destination.searchParams.set("table", params.get("table"));
+    location.replace(destination.toString());
+  </script>
+</body>
+</html>
